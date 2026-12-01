@@ -308,7 +308,7 @@ an admin address.
 #### `usermailmap` (MCW)
 
 Optional path to a file of `user address` lines (`#` starts a comment), for example
-`ad16624 atelega@mcw.edu`. When a user asks for a reminder without giving an address
+`ab12345 alice.smith@example.edu`. When a user asks for a reminder without giving an address
 (no `-m` and no `mail:` in `~/.ws_user.conf`), `ws_allocate` stores just the username.
 `ws_expirer` then looks the owner up in this file and sends reminder and expiration
 mails to that address. An address the user gave is always used as given. If the user
