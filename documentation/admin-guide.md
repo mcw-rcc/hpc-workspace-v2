@@ -342,13 +342,17 @@ Defaults to 1 day.
 if this is set, users always get a reminder email n days before expiration.
 If no email is set, the mail is send to local username.
 
-(MCW) `ws_expirer` applies this to every workspace whose DB entry has no reminder of
-its own (`reminder: 0`, i.e. allocated without `-r` and without a reminder in
-`~/.ws_user.conf`), including entries created before the setting was added. A
-reminder given with `-r` still wins. As with `-r`, the mail goes out on every
-expirer run inside the window, so with `reminderdefault: 7` and a nightly expirer
-the owner gets one mail a night for the last 7 days. Such entries also get the
-expiration mail on filesystems with `expirationmail` enabled.
+(MCW) `ws_allocate` stores this in the DB entry of every new workspace that is
+allocated without `-r` and without a reminder in `~/.ws_user.conf`, exactly as if
+the user had given `-r`. `-r 0` turns the reminder off for that workspace, and
+`-r 0` also overrides a reminder in `~/.ws_user.conf`. A default reminder is cut
+to one day less than the workspace's duration (so a 1 day workspace gets none).
+Extensions (`-x`) never add a reminder. `ws_expirer` only reads the reminder
+stored in each entry, so changing `reminderdefault` affects new workspaces only,
+never existing ones. As with `-r`, the mail goes out on every expirer run inside
+the window, so with `reminderdefault: 7` and a nightly expirer the owner gets one
+mail a night for the last 7 days. Such entries also get the expiration mail on
+filesystems with `expirationmail` enabled.
 
 #### `maxextensions`
 

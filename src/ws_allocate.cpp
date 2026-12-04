@@ -70,7 +70,8 @@ template <> struct fmt::formatter<po::options_description> : ostream_formatter {
  */
 void commandline(po::variables_map& opt, string& name, int& duration, string& filesystem, bool& extension,
                  int& reminder, string& mailaddress, string& user, string& groupreadable, string& groupwritable,
-                 bool& yes, string& comment, int argc, char** argv, std::string& userconf, std::string& configfile) {
+                 bool& yes, string& comment, int argc, char** argv, std::string& userconf, std::string& configfile,
+                 bool& reminder_defaulted) {
     // define all options
 
     po::options_description cmd_options("\nOptions");
@@ -162,7 +163,8 @@ void commandline(po::variables_map& opt, string& name, int& duration, string& fi
     // reminder check, if we have a reminder number, we need either a mailaddress argument or config file
     // with mailaddress in user home
 
-    if (reminder == 0) {
+    // MCW: only when -r was not given, so an explicit -r 0 turns reminders off
+    if (!opt.count("reminder")) {
         auto user_conf_reminder = userconfig.getReminder();
         if (user_conf_reminder != -1) {
             reminder = user_conf_reminder;
@@ -191,6 +193,14 @@ void commandline(po::variables_map& opt, string& name, int& duration, string& fi
     if (!config.isValid()) {
         spdlog::error("No valid config file found!");
         exit(-2);
+    }
+
+    // MCW: a new workspace without -r and without a reminder in ~/.ws_user.conf gets the
+    // global reminderdefault, stored in its DB entry like a -r value. -r 0 opts out.
+    reminder_defaulted = false;
+    if (!extension && !opt.count("reminder") && userconfig.getReminder() == -1 && config.reminderdefault() > 0) {
+        reminder = config.reminderdefault();
+        reminder_defaulted = true;
     }
 
     // check if expiration mail is enabled for any filesystem
@@ -798,6 +808,7 @@ int main(int argc, char** argv) {
     string comment;
     string configfile;
     int reminder = 0;
+    bool reminder_defaulted = false;
     bool yes = false;
     po::variables_map opt;
     std::string user_conf;
@@ -825,7 +836,7 @@ int main(int argc, char** argv) {
 
     // check commandline, get flags which are used to create ws object or for workspace allocation
     commandline(opt, name, duration, filesystem, extensionflag, reminder, mailaddress, user_option, groupreadable,
-                groupwritable, yes, comment, argc, argv, user_conf, configfile);
+                groupwritable, yes, comment, argc, argv, user_conf, configfile, reminder_defaulted);
 
     // find which config files to read
     //   user can change this if no setuid installation OR if root
@@ -853,7 +864,16 @@ int main(int argc, char** argv) {
         duration = min(config.durationdefault(), config.maxduration());
     }
 
-    if (reminder >= duration) {
+    // MCW: a default reminder never reaches back past creation: a 5 day workspace with
+    // reminderdefault 7 is reminded from 4 days out, a 1 day workspace not at all
+    if (reminder_defaulted) {
+        if (reminder >= duration) {
+            reminder = duration > 1 ? duration - 1 : 0;
+        }
+        if (reminder > 0) {
+            spdlog::info("reminder email will be sent {} days before expiry (-r 0 turns it off)", reminder);
+        }
+    } else if (reminder >= duration) {
         spdlog::warn("with current settings, reminder email is sent after workspace expiry!");
     }
 

@@ -803,9 +803,10 @@ static expire_result_t expire_workspaces(const Config& config, const string fs, 
                             // FIXME: could be parsed here and passed as object not string
                         }
                         UserConfig userconfig(user_conf);
-                        // MCW: reminderdefault counts as a reminder, so entries without -r get mail too
+                        // MCW: entries with a reminder (-r, ~/.ws_user.conf or reminderdefault at
+                        // allocation) get the expiration mail too
                         if ((userconfig.getExpirationMail() && !dbentry->getMailaddress().empty()) ||
-                            (utils::effectiveReminder(dbentry->getReminder(), config.reminderdefault()) > 0)) {
+                            (dbentry->getReminder() > 0)) {
                             std::vector<std::string> mail_to;
                             mail_to.push_back(recipientFor(config, dbentry.get()));
                             std::string clustername = config.clustername();
@@ -836,8 +837,9 @@ static expire_result_t expire_workspaces(const Config& config, const string fs, 
                          formatTimedelta(expiration - time((long*)0L)), id);
             result.active_keep++;
             // Send reminder emails
-            // MCW: fall back to the global reminderdefault when the entry has no reminder of its own
-            auto reminder = utils::effectiveReminder(dbentry->getReminder(), config.reminderdefault());
+            // MCW: the entry's own reminder only; ws_allocate stores reminderdefault in it at
+            // creation, so a workspace allocated with -r 0 is never reminded
+            auto reminder = dbentry->getReminder();
             if (reminder > 0 && time((long*)0L) > (expiration - (reminder * (24 * 3600)))) {
                 if (smtpUrl == "" || mail_from == "") {
                     spdlog::warn("No smtphost or mailfrom available to contact users, please check your system config");

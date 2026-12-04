@@ -83,6 +83,10 @@ using ```ws_allocate -m <MAILADDRESS> -r <DAYS> <ID> <DURATION>```.
 You can store default values for reminder and email in ~/.ws_user.conf.
 Defaults in file can be overruled with command line options.
 
+Your site may turn reminders on for every new workspace (`reminderdefault` in the
+admin guide). In that case `ws_allocate` tells you when the reminder will be sent,
+and `ws_allocate -r 0 <ID> <DURATION>` creates a workspace without one.
+
 You can change reminder and email address of an existing workspace using ```ws_allocate -r <DAYS> -m <MAILADDRESS> -x <ID> 0```.
 
 You can also generate a calendar entry via email with ```ws_send_ical```, see manpage for more details.

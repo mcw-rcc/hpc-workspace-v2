@@ -693,3 +693,60 @@ cleanup() {
     assert_not_exist /tmp/ws/ws2/1/no_such_user_xyz-ROOTNOUSER
     assert_not_exist /tmp/ws/ws2/2/no_such_user_xyz-ROOTNOUSER
 }
+
+# MCW: reminderdefault is stored in new entries like -r; -r 0 opts out
+@test "ws_allocate reminderdefault stored at creation, -r 0 opts out [mcw]" {
+    [ -f ~/.ws_user.conf ] && mv -f ~/.ws_user.conf ~/.ws_user.conf_testbackup
+    { cat bats/ws.conf; echo "reminderdefault: 7"; } > /tmp/ws/ws_remdef_alloc.conf
+    db=/tmp/ws/ws2-db/${USER}
+    run ws_allocate --config /tmp/ws/ws_remdef_alloc.conf REMDEF 30
+    assert_success
+    assert_output --partial "reminder email will be sent 7 days before expiry"
+    run grep -x "reminder: 7" ${db}-REMDEF
+    assert_success
+    # explicit -r 0: no reminder, no message
+    run ws_allocate --config /tmp/ws/ws_remdef_alloc.conf -r 0 REMDEF_OFF 30
+    assert_success
+    refute_output --partial "reminder email will be sent"
+    run grep -x "reminder: 0" ${db}-REMDEF_OFF
+    assert_success
+    # explicit -r wins
+    ws_allocate --config /tmp/ws/ws_remdef_alloc.conf -r 3 REMDEF_3 30
+    run grep -x "reminder: 3" ${db}-REMDEF_3
+    assert_success
+    # default never reaches back past creation: 5 days -> 4, 1 day -> none
+    ws_allocate --config /tmp/ws/ws_remdef_alloc.conf REMDEF_5 5
+    run grep -x "reminder: 4" ${db}-REMDEF_5
+    assert_success
+    run ws_allocate --config /tmp/ws/ws_remdef_alloc.conf REMDEF_1 1
+    refute_output --partial "reminder email is sent after workspace expiry"
+    run grep -x "reminder: 0" ${db}-REMDEF_1
+    assert_success
+    # an extension does not add the default to an entry without a reminder
+    ws_allocate --config /tmp/ws/ws_remdef_alloc.conf -x REMDEF_OFF 30
+    run grep -x "reminder: 0" ${db}-REMDEF_OFF
+    assert_success
+    # -r 0 also overrides a reminder in ~/.ws_user.conf, which otherwise wins over the default
+    echo "reminder: 2" > ~/.ws_user.conf
+    ws_allocate --config /tmp/ws/ws_remdef_alloc.conf REMDEF_UC 30
+    run grep -x "reminder: 2" ${db}-REMDEF_UC
+    assert_success
+    ws_allocate --config /tmp/ws/ws_remdef_alloc.conf -r 0 REMDEF_UC0 30
+    run grep -x "reminder: 0" ${db}-REMDEF_UC0
+    assert_success
+    rm -f ~/.ws_user.conf
+    [ -f ~/.ws_user.conf_testbackup ] && mv -f ~/.ws_user.conf_testbackup ~/.ws_user.conf
+    for ws in REMDEF REMDEF_OFF REMDEF_3 REMDEF_5 REMDEF_1 REMDEF_UC REMDEF_UC0; do
+        ws_release --config /tmp/ws/ws_remdef_alloc.conf $ws
+    done
+    rm -f /tmp/ws/ws_remdef_alloc.conf
+}
+
+@test "ws_allocate without reminderdefault stores no reminder [mcw]" {
+    [ -f ~/.ws_user.conf ] && mv -f ~/.ws_user.conf ~/.ws_user.conf_testbackup
+    ws_allocate --config bats/ws.conf NOREMDEF 30
+    run grep -x "reminder: 0" /tmp/ws/ws2-db/${USER}-NOREMDEF
+    assert_success
+    [ -f ~/.ws_user.conf_testbackup ] && mv -f ~/.ws_user.conf_testbackup ~/.ws_user.conf
+    ws_release --config bats/ws.conf NOREMDEF
+}

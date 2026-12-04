@@ -581,24 +581,28 @@ setup() {
     true
 }
 
-# MCW: reminderdefault sends reminders for workspaces allocated without -r
-@test "ws_expirer reminderdefault reminds workspaces without -r" {
+# MCW: ws_allocate stores reminderdefault in new entries; ws_expirer reads only the entry
+@test "ws_expirer reminderdefault reminds workspaces allocated without -r" {
     [ -f ~/.ws_user.conf ] && mv ~/.ws_user.conf ~/.ws_user.conf.bats-save
     { cat bats/ws.conf; echo "reminderdefault: 2"; } > /tmp/ws/ws_reminddefault.conf
+    # allocated without reminderdefault: entry has no reminder, a later default does not apply
+    ws_allocate --config bats/ws.conf DEFAULT_OLD 5
     ws_allocate --config /tmp/ws/ws_reminddefault.conf DEFAULT_REMIND 5
     ws_allocate --config /tmp/ws/ws_reminddefault.conf DEFAULT_FAR 10
-    ws_editdb --config /tmp/ws/ws_reminddefault.conf --not-kidding --add-time -4 'DEFAULT_REMIND'
-    # without reminderdefault: no -r, so no reminder (upstream behaviour)
+    ws_allocate --config /tmp/ws/ws_reminddefault.conf -r 0 DEFAULT_OPTOUT 5
+    for ws in DEFAULT_OLD DEFAULT_REMIND DEFAULT_OPTOUT; do
+        ws_editdb --config /tmp/ws/ws_reminddefault.conf --not-kidding --add-time -4 "$ws"
+    done
     # (--partial on one line: a --regexp with .* would match across lines)
-    run ws_expirer --config bats/ws.conf -c
-    refute_output --partial "for entry ${USER}-DEFAULT_REMIND"
-    # with reminderdefault: 2: 1 day left gets a reminder, 10 days left does not
     run ws_expirer --config /tmp/ws/ws_reminddefault.conf -c
     assert_output --partial "sending reminder mail to [\"${USER}\"] for entry ${USER}-DEFAULT_REMIND"
     refute_output --partial "for entry ${USER}-DEFAULT_FAR"
+    refute_output --partial "for entry ${USER}-DEFAULT_OLD"
+    refute_output --partial "for entry ${USER}-DEFAULT_OPTOUT"
     assert_success
-    ws_release --config /tmp/ws/ws_reminddefault.conf DEFAULT_REMIND
-    ws_release --config /tmp/ws/ws_reminddefault.conf DEFAULT_FAR
+    for ws in DEFAULT_OLD DEFAULT_REMIND DEFAULT_FAR DEFAULT_OPTOUT; do
+        ws_release --config /tmp/ws/ws_reminddefault.conf "$ws"
+    done
     rm -f /tmp/ws/ws_reminddefault.conf
     [ -f ~/.ws_user.conf.bats-save ] && mv ~/.ws_user.conf.bats-save ~/.ws_user.conf
     true
