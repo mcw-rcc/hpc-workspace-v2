@@ -215,7 +215,7 @@ void robust_rename(const cppfs::path src, const cppfs::path dest) {
 // construct reminder mail (does not send it)
 std::string generateReminderMail(const std::string& mail_from, std::vector<std::string>& mail_to,
                                  const long expirationtime, const std::string& wsname, const std::string& fsname,
-                                 const std::string& clustername) {
+                                 const std::string& clustername, const utils::ReminderInfo* details = nullptr) {
 
     std::stringstream mail;
     std::string expirationtimestr = mail::generateMailDateFormat(expirationtime);
@@ -226,7 +226,10 @@ std::string generateReminderMail(const std::string& mail_from, std::vector<std::
 
     mail << "From: " << mail_from << CRLF;
     mail << "To: " << to_header << CRLF;
-    mail << "Subject: Workspace " << wsname << " will expire at " << expirationtimestr << CRLF;
+    if (details) // MCW: reminderdetails
+        mail << "Subject: " << utils::reminderSubject(*details) << CRLF;
+    else
+        mail << "Subject: Workspace " << wsname << " will expire at " << expirationtimestr << CRLF;
     mail << "Message-ID: <" << messageID << ">" << CRLF;
     mail << "Date: " << createtimestr << CRLF;
     mail << "MIME-Version: 1.0" << CRLF;
@@ -237,9 +240,15 @@ std::string generateReminderMail(const std::string& mail_from, std::vector<std::
     mail << "Content-Type: text/plain; charset=UTF-8" << CRLF;
     mail << "Content-Transfer-Encoding: 7bit" << CRLF;
     mail << "" << CRLF;
-    mail << "Your workspace " << wsname << " on filesystem " << fsname << " at HPC System " << clustername
-         << " will expire at " << expirationtimestr << CRLF;
-    mail << "" << CRLF;
+    if (details) { // MCW: reminderdetails, lines end in CRLF like the rest of the mail
+        std::istringstream body(utils::reminderBody(*details));
+        for (std::string line; std::getline(body, line);)
+            mail << line << CRLF;
+    } else {
+        mail << "Your workspace " << wsname << " on filesystem " << fsname << " at HPC System " << clustername
+             << " will expire at " << expirationtimestr << CRLF;
+        mail << "" << CRLF;
+    }
 
     mail << "" << CRLF;
     mail << "--" << boundary << "--" << CRLF;
@@ -851,8 +860,29 @@ static expire_result_t expire_workspaces(const Config& config, const string fs, 
                         mail_to.push_back(recipientFor(config, dbentry.get()));
                         std::string clustername = config.clustername();
 
-                        std::string completeMail =
-                            generateReminderMail(mail_from, mail_to, expiration, id, fs, clustername);
+                        // MCW: reminderdetails: say how to extend and how to stop the reminders
+                        utils::ReminderInfo info;
+                        const bool detailed = config.reminderdetails();
+                        if (detailed) {
+                            info.fs = fs;
+                            info.id = id;
+                            info.user = dbentry->getUsername();
+                            info.name = (id.rfind(info.user + "-", 0) == 0) ? id.substr(info.user.size() + 1) : id;
+                            info.path = dbentry->getWSPath();
+                            char buf[64];
+                            const time_t exp = expiration;
+                            std::strftime(buf, sizeof(buf), "%a %b %e, %Y at %H:%M", std::localtime(&exp));
+                            info.ends = buf;
+                            info.daysleft = std::max(0L, (expiration - time(nullptr) + 24 * 3600 - 1) / (24 * 3600));
+                            info.extensions = dbentry->getExtension();
+                            info.maxduration = config.getFsConfig(fs).maxduration > 0 ? config.getFsConfig(fs).maxduration
+                                                                                       : config.durationdefault();
+                            info.reminder = reminder;
+                            info.helpfrom = mail_from;
+                            info.urltemplate = config.reminderurl();
+                        }
+                        std::string completeMail = generateReminderMail(mail_from, mail_to, expiration, id, fs,
+                                                                        clustername, detailed ? &info : nullptr);
                         spdlog::info("    sending reminder mail to {} for entry {}", mail_to, id);
                         // fmt::print("{}", completeMail);
                         try {
