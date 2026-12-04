@@ -391,6 +391,8 @@ default: lustre                 # mandatory, the default workspace to choose
 duration: 10                    # mandatory, the max duration in days, if not specified in workspace
 durationdefault: 1              # optional, if user does not give duration, this will be used
 reminderdefault: 2              # optional, if set, users will always get mail, in doubt local mail to username
+reminderdetails: true          # MCW
+reminderurl: "https://x.example.edu/go?fs={fs}&ws={name}"   # MCW
 maxextensions: 1                # mandatory, the number of extensions, if not specified in workspace
 pythonpath: /path/to/my/python  # optional, path which is appended to python search path for ws_list and other pythons scripts to find yaml
 dbuid: 9999                     # mandatory
@@ -433,6 +435,8 @@ workspaces:                     # now the list of the workspaces
         REQUIRE(config.maxduration() == 10);
         REQUIRE(config.durationdefault() == 1);
         REQUIRE(config.reminderdefault() == 2);
+        REQUIRE(config.reminderdetails());
+        REQUIRE(config.reminderurl() == "https://x.example.edu/go?fs={fs}&ws={name}");
         REQUIRE(config.maxextensions() == 1);
         REQUIRE(config.dbuid() == 9999);
         REQUIRE(config.dbgid() == 9999);
@@ -633,6 +637,8 @@ workspaces:
     // absent optional keys must fall back to the documented defaults, never to garbage
     REQUIRE(config.durationdefault() == 1);
     REQUIRE(config.reminderdefault() == 0);
+    REQUIRE(!config.reminderdetails());
+    REQUIRE(config.reminderurl().empty());
     REQUIRE(config.maxduration() == 0);
     REQUIRE(config.maxextensions() == 0);
     REQUIRE(config.maxuserworkspaces() == 0);

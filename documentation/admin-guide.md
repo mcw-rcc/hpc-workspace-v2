@@ -356,6 +356,22 @@ says. `ws_allocate -x -r <days> <id>` turns reminders back on, and
 `ws_allocate -x --no-reminder <id>` turns them off on an existing workspace.
 `--no-reminder` and `-r` can not be given together.
 
+#### `reminderdetails` (MCW)
+
+`true` makes reminder mails say what to do: when the workspace ends, how to extend it
+(`ws_extend -F <fs> <name> <days>`, only while extensions are left) and how to stop the
+reminders for that workspace (`ws_allocate -x -F <fs> --no-reminder <name>`). The subject
+becomes "Your workspace <name> ends in N days (<date>)". Default `false`: upstream's one-line
+mail.
+
+#### `reminderurl` (MCW)
+
+With `reminderdetails`, a web page for one workspace (for example a dashboard that can extend
+it and turn reminders off) is added to the mail next to the commands. `{fs}`, `{name}`,
+`{user}` and `{id}` are filled in, e.g.
+`https://ondemand.example.edu/pun/sys/workspace-dashboard/go?fs={fs}&ws={name}`.
+Pages behind a login should send the user back to the link after login.
+
 #### `maxextensions`
 
 Maximum number of times a user can extend a workspace, can be overwritten in
