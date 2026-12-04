@@ -771,7 +771,7 @@ option_filesystem() {
 
 @test "ws_allocate completion: options" {
     complete_words ws_allocate -
-    assert_completions -h --help -V --version -d --duration -n --name -F --filesystem -r --reminder -m --mailaddress -x --extension -u --username -g --groupreadable -G --groupwritable -c --comment
+    assert_completions -h --help -V --version -d --duration -n --name -F --filesystem -r --reminder -m --mailaddress --no-reminder -x --extension -u --username -g --groupreadable -G --groupwritable -c --comment
 }
 
 @test "ws_allocate completion: no name for a new workspace" {

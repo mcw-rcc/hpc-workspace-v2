@@ -659,7 +659,10 @@ TEST_CASE("utils::effectiveReminder", "[utils][mcw]") {
     }
     SECTION("no entry reminder falls back to reminderdefault") {
         REQUIRE(utils::effectiveReminder(0, 7) == 7);
-        REQUIRE(utils::effectiveReminder(-1, 7) == 7);
+    }
+    SECTION("a negative entry reminder (--no-reminder) opts out of reminderdefault") {
+        REQUIRE(utils::effectiveReminder(-1, 7) == 0);
+        REQUIRE(utils::effectiveReminder(-1, 0) == 0);
     }
     SECTION("neither set means no reminder") {
         REQUIRE(utils::effectiveReminder(0, 0) == 0);

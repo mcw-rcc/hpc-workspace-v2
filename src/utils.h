@@ -213,6 +213,7 @@ long extensionAllowedAt(const long periodstart, const long expiration, const int
 // MCW: how many days before expiration reminder mails start for a workspace: its own
 // reminder (ws_allocate -r, ~/.ws_user.conf) when set, else the global reminderdefault.
 // 0 means no reminder. Upstream reads reminderdefault but never applies it.
+// A negative entry reminder (ws_allocate --no-reminder) means no reminder, whatever the default.
 int effectiveReminder(const int entryreminder, const int reminderdefault);
 
 } // namespace utils

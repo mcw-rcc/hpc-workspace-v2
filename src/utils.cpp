@@ -909,6 +909,9 @@ long extensionAllowedAt(const long periodstart, const long expiration, const int
 }
 
 int effectiveReminder(const int entryreminder, const int reminderdefault) {
+    if (entryreminder < 0) { // opted out (ws_allocate --no-reminder)
+        return 0;
+    }
     if (entryreminder > 0) {
         return entryreminder;
     }

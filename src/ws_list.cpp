@@ -151,8 +151,15 @@ void print_entry(const DBEntry* entry, const Config config, const bool verbose, 
     }
     fmt::println("    available extensions : {}", entry->getExtension());
     if (verbose) {
-        long rd = (entry->getExpiration() - (entry->getReminder() * 24 * 3600));
-        fmt::println("    reminder             : {}", utils::ctime(&rd));
+        // MCW: the reminder ws_expirer will use: the entry's own, else reminderdefault;
+        // "off" when there is none (no -r and no default, or ws_allocate --no-reminder)
+        const long reminder = utils::effectiveReminder(entry->getReminder(), config.reminderdefault());
+        if (reminder > 0) {
+            long rd = (entry->getExpiration() - (reminder * 24 * 3600));
+            fmt::println("    reminder             : {}", utils::ctime(&rd));
+        } else {
+            fmt::println("    reminder             : off");
+        }
         if (entry->getMailaddress() != "")
             fmt::println("    mailaddress          : {}", entry->getMailaddress());
     }

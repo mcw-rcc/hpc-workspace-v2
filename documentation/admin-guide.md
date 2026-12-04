@@ -350,6 +350,12 @@ expirer run inside the window, so with `reminderdefault: 7` and a nightly expire
 the owner gets one mail a night for the last 7 days. Such entries also get the
 expiration mail on filesystems with `expirationmail` enabled.
 
+(MCW) `ws_allocate --no-reminder` opts a single workspace out: it stores a negative
+`reminder` in the DB entry, which `ws_expirer` never mails, whatever `reminderdefault`
+says. `ws_allocate -x -r <days> <id>` turns reminders back on, and
+`ws_allocate -x --no-reminder <id>` turns them off on an existing workspace.
+`--no-reminder` and `-r` can not be given together.
+
 #### `maxextensions`
 
 Maximum number of times a user can extend a workspace, can be overwritten in
