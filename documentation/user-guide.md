@@ -85,6 +85,10 @@ Defaults in file can be overruled with command line options.
 
 You can change reminder and email address of an existing workspace using ```ws_allocate -r <DAYS> -m <MAILADDRESS> -x <ID> 0```.
 
+If your site sends reminders by default (`reminderdefault` in the configuration), you can
+opt a workspace out with ```ws_allocate --no-reminder <ID> <DURATION>```, or later with
+```ws_allocate -x --no-reminder <ID>```.
+
 You can also generate a calendar entry via email with ```ws_send_ical```, see manpage for more details.
 
 ## Listing workspaces (```ws_list```)

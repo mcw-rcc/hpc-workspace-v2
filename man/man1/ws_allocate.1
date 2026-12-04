@@ -111,6 +111,16 @@ When extending a foreign workspace via
 .B \-u
 ("in behalf of the owner"), the owner's mailaddress is kept and this option is ignored.
 .TP
+\-\-no\-reminder
+no reminder mail for this workspace, also when the site sends reminders by default
+.RB ( reminderdefault ).
+Can be combined with
+.B \-x
+to turn reminders off on an existing workspace;
+.B \-x \-r
+DAYS turns them back on. Can not be combined with
+.BR \-r .
+.TP
 \-n, \-\-name NAME
 name of workspace, can also be given as first positional parameter
 .TP

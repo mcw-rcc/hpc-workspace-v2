@@ -213,7 +213,27 @@ long extensionAllowedAt(const long periodstart, const long expiration, const int
 // MCW: how many days before expiration reminder mails start for a workspace: its own
 // reminder (ws_allocate -r, ~/.ws_user.conf) when set, else the global reminderdefault.
 // 0 means no reminder. Upstream reads reminderdefault but never applies it.
+// A negative entry reminder (ws_allocate --no-reminder) means no reminder, whatever the default.
 int effectiveReminder(const int entryreminder, const int reminderdefault);
+
+// MCW: text of a detailed reminder mail (reminderdetails), plain text with \n line ends.
+struct ReminderInfo {
+    std::string fs;        // filesystem (ws.d name, -F)
+    std::string name;      // workspace name without the user prefix
+    std::string user;      // owner
+    std::string id;        // DB id (user-name)
+    std::string path;      // workspace directory
+    std::string ends;      // expiration time, already formatted
+    std::string helpfrom;  // where questions go (mail_from)
+    std::string urltemplate; // reminderurl, may be empty
+    long daysleft = 0;     // whole days left, at least 0
+    int extensions = 0;    // extensions left
+    int maxduration = 0;   // most days one extension gives
+    int reminder = 0;      // days before expiry the reminders start
+};
+std::string fillReminderUrl(const std::string& tmpl, const ReminderInfo& r);
+std::string reminderSubject(const ReminderInfo& r);
+std::string reminderBody(const ReminderInfo& r);
 
 } // namespace utils
 

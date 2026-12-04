@@ -73,6 +73,8 @@ struct Global_config {
     int deldirtimeout = 300;   // timeout for directory deletion in seconds
     string expirerlogpath;     // path where ws_expirer should place logfiles
     string usermailmap;        // MCW: "user address" file; ws_expirer mails users here when no address was given
+    bool reminderdetails = false; // MCW: reminder mails say how to extend and how to stop them (CLI commands)
+    string reminderurl;           // MCW: web page for one workspace in reminder mails, {fs} {name} {user} {id} filled in
     bool restorenosub = false; // if true, restore will not create subdirectories for workspaces
 };
 
@@ -171,6 +173,8 @@ class Config {
     vector<string> adminmail() const { return global.adminmail; };
     string expirerlogpath() const { return global.expirerlogpath; };
     string usermailmap() const { return global.usermailmap; }; // MCW
+    bool reminderdetails() const { return global.reminderdetails; }; // MCW
+    string reminderurl() const { return global.reminderurl; };       // MCW
     int maxuserworkspaces() const { return global.maxuserworkspaces; };
     bool restorenosub() const { return global.restorenosub; };
 

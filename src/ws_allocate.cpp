@@ -82,6 +82,7 @@ void commandline(po::variables_map& opt, string& name, int& duration, string& fi
         ("filesystem,F", po::value<string>(&filesystem), "filesystem name (see ws_list -l for possible values)")
         ("reminder,r", po::value<int>(&reminder), "reminder to be sent <arg> days before expiration")
         ("mailaddress,m", po::value<string>(&mailaddress), "mailaddress to send reminder to")
+        ("no-reminder", "no reminder email for this workspace, also when the site sends reminders by default (reminderdefault)")
         ("extension,x", "extend workspace (can change mailaddress, reminder and comment as well)")
         ("username,u", po::value<string>(&user), "username")
         ("groupreadable,g", po::value<string>(&groupreadable)->implicit_value(""), "for group <arg> readable workspace, current group if none given")
@@ -122,6 +123,16 @@ void commandline(po::variables_map& opt, string& name, int& duration, string& fi
         utils::printVersion("ws_allocate");
         utils::printBuildFlags();
         exit(0);
+    }
+
+    // MCW: --no-reminder opts this workspace out of reminder mails, including the site's
+    // reminderdefault. Stored as a negative reminder, which ws_expirer never mails.
+    if (opt.count("no-reminder")) {
+        if (opt.count("reminder")) {
+            spdlog::error("--no-reminder and --reminder (-r) can not be used together");
+            exit(1);
+        }
+        reminder = -1;
     }
 
     // this allows user to extend foreign workspaces
@@ -200,10 +211,10 @@ void commandline(po::variables_map& opt, string& name, int& duration, string& fi
     }
 
     // if reminder is set or expiration mail is enabled, check for email, unless user disabled expiration mail
-    if (reminder != 0 || fs_expiration_mail) {
+    if (reminder > 0 || fs_expiration_mail) {
         spdlog::debug("reminder={} fs_expiration_mail={} expiration_mail={}", reminder, fs_expiration_mail,
                       userconfig.getExpirationMail());
-        if ((!(userconfig.getExpirationMail() == false)) || reminder != 0) {
+        if ((!(userconfig.getExpirationMail() == false)) || reminder > 0) {
             if (!opt.count("mailaddress")) {
                 mailaddress = userconfig.getMailaddress();
                 if (mailaddress.length() > 0) {
@@ -564,7 +575,9 @@ bool allocate(const Config& config, const po::variables_map& opt, int duration, 
                 }
             }
 
-            if (reminder_eff != 0) {
+            if (reminder_eff < 0) {
+                spdlog::info("turned reminder mails off.");
+            } else if (reminder_eff != 0) {
                 spdlog::info("changed reminder setting.");
             }
             if (comment_eff != "") {

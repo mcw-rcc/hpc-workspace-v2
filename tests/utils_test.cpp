@@ -659,10 +659,63 @@ TEST_CASE("utils::effectiveReminder", "[utils][mcw]") {
     }
     SECTION("no entry reminder falls back to reminderdefault") {
         REQUIRE(utils::effectiveReminder(0, 7) == 7);
-        REQUIRE(utils::effectiveReminder(-1, 7) == 7);
+    }
+    SECTION("a negative entry reminder (--no-reminder) opts out of reminderdefault") {
+        REQUIRE(utils::effectiveReminder(-1, 7) == 0);
+        REQUIRE(utils::effectiveReminder(-1, 0) == 0);
     }
     SECTION("neither set means no reminder") {
         REQUIRE(utils::effectiveReminder(0, 0) == 0);
         REQUIRE(utils::effectiveReminder(0, -3) == 0);
+    }
+}
+
+// MCW: reminderdetails / reminderurl mail text
+TEST_CASE("utils::reminder mail text", "[utils][mcw]") {
+    utils::ReminderInfo r;
+    r.fs = "lab_pi";
+    r.name = "run1";
+    r.user = "alice";
+    r.id = "alice-run1";
+    r.path = "/scratch/g/pi/alice-run1";
+    r.ends = "Mon Dec 14, 2026 at 04:59";
+    r.helpfrom = "help@example.edu";
+    r.daysleft = 5;
+    r.extensions = 1;
+    r.maxduration = 60;
+    r.reminder = 7;
+
+    SECTION("url template") {
+        REQUIRE(utils::fillReminderUrl("https://x.example.edu/d/go?fs={fs}&ws={name}&u={user}&id={id}{", r) ==
+                "https://x.example.edu/d/go?fs=lab_pi&ws=run1&u=alice&id=alice-run1{");
+    }
+    SECTION("subject") {
+        REQUIRE(utils::reminderSubject(r) == "Your workspace run1 ends in 5 days (Mon Dec 14, 2026 at 04:59)");
+        r.daysleft = 1;
+        REQUIRE(utils::reminderSubject(r) == "Your workspace run1 ends in 1 day (Mon Dec 14, 2026 at 04:59)");
+        r.daysleft = 0;
+        REQUIRE(utils::reminderSubject(r) == "Your workspace run1 ends today (Mon Dec 14, 2026 at 04:59)");
+    }
+    SECTION("body without a url: CLI only") {
+        auto b = utils::reminderBody(r);
+        REQUIRE(b.find("ends on Mon Dec 14, 2026 at 04:59") != std::string::npos);
+        REQUIRE(b.find("extend it once, for up to 60 days") != std::string::npos);
+        REQUIRE(b.find("ws_extend -F lab_pi run1 60") != std::string::npos);
+        REQUIRE(b.find("ws_allocate -x -F lab_pi --no-reminder run1") != std::string::npos);
+        REQUIRE(b.find("last 7 days") != std::string::npos);
+        REQUIRE(b.find("dashboard") == std::string::npos);
+        REQUIRE(b.find("help@example.edu") != std::string::npos);
+    }
+    SECTION("body with a url") {
+        r.urltemplate = "https://x.example.edu/d/go?fs={fs}&ws={name}";
+        auto b = utils::reminderBody(r);
+        REQUIRE(b.find("In the web dashboard:  https://x.example.edu/d/go?fs=lab_pi&ws=run1\n") != std::string::npos);
+    }
+    SECTION("no extensions left") {
+        r.extensions = 0;
+        auto b = utils::reminderBody(r);
+        REQUIRE(b.find("no extensions left") != std::string::npos);
+        REQUIRE(b.find("ws_extend") == std::string::npos);
+        REQUIRE(b.find("--no-reminder") != std::string::npos);
     }
 }

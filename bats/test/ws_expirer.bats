@@ -587,7 +587,9 @@ setup() {
     { cat bats/ws.conf; echo "reminderdefault: 2"; } > /tmp/ws/ws_reminddefault.conf
     ws_allocate --config /tmp/ws/ws_reminddefault.conf DEFAULT_REMIND 5
     ws_allocate --config /tmp/ws/ws_reminddefault.conf DEFAULT_FAR 10
+    ws_allocate --config /tmp/ws/ws_reminddefault.conf --no-reminder DEFAULT_OPTOUT 5
     ws_editdb --config /tmp/ws/ws_reminddefault.conf --not-kidding --add-time -4 'DEFAULT_REMIND'
+    ws_editdb --config /tmp/ws/ws_reminddefault.conf --not-kidding --add-time -4 'DEFAULT_OPTOUT'
     # without reminderdefault: no -r, so no reminder (upstream behaviour)
     # (--partial on one line: a --regexp with .* would match across lines)
     run ws_expirer --config bats/ws.conf -c
@@ -596,7 +598,10 @@ setup() {
     run ws_expirer --config /tmp/ws/ws_reminddefault.conf -c
     assert_output --partial "sending reminder mail to [\"${USER}\"] for entry ${USER}-DEFAULT_REMIND"
     refute_output --partial "for entry ${USER}-DEFAULT_FAR"
+    # --no-reminder opts out of reminderdefault
+    refute_output --partial "for entry ${USER}-DEFAULT_OPTOUT"
     assert_success
+    ws_release --config /tmp/ws/ws_reminddefault.conf DEFAULT_OPTOUT
     ws_release --config /tmp/ws/ws_reminddefault.conf DEFAULT_REMIND
     ws_release --config /tmp/ws/ws_reminddefault.conf DEFAULT_FAR
     rm -f /tmp/ws/ws_reminddefault.conf

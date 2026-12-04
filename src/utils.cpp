@@ -909,10 +909,67 @@ long extensionAllowedAt(const long periodstart, const long expiration, const int
 }
 
 int effectiveReminder(const int entryreminder, const int reminderdefault) {
+    if (entryreminder < 0) { // opted out (ws_allocate --no-reminder)
+        return 0;
+    }
     if (entryreminder > 0) {
         return entryreminder;
     }
     return reminderdefault > 0 ? reminderdefault : 0;
+}
+
+// MCW: {fs} {name} {user} {id} in a reminderurl template. Workspace names, users and filesystem
+// names only hold [A-Za-z0-9._-], so they are safe in a URL as they are.
+std::string fillReminderUrl(const std::string& tmpl, const ReminderInfo& r) {
+    std::string out;
+    for (size_t i = 0; i < tmpl.size();) {
+        auto take = [&](const char* key, const std::string& val) {
+            std::string k(key);
+            if (tmpl.compare(i, k.size(), k) == 0) {
+                out += val;
+                i += k.size();
+                return true;
+            }
+            return false;
+        };
+        if (take("{fs}", r.fs) || take("{name}", r.name) || take("{user}", r.user) || take("{id}", r.id))
+            continue;
+        out += tmpl[i++];
+    }
+    return out;
+}
+
+std::string reminderSubject(const ReminderInfo& r) {
+    if (r.daysleft <= 0)
+        return fmt::format("Your workspace {} ends today ({})", r.name, r.ends);
+    return fmt::format("Your workspace {} ends in {} day{} ({})", r.name, r.daysleft, r.daysleft == 1 ? "" : "s",
+                       r.ends);
+}
+
+std::string reminderBody(const ReminderInfo& r) {
+    const std::string url = r.urltemplate.empty() ? "" : fillReminderUrl(r.urltemplate, r);
+    std::string b;
+    b += fmt::format("Your workspace {} ends on {}.\n", r.path, r.ends);
+    b += "After that it can still be restored for a while, then it is deleted for good.\n";
+    b += "Copy anything you want to keep to a place that is not scratch before then.\n\n";
+    if (r.extensions > 0) {
+        b += fmt::format("NEED MORE TIME? You can extend it {}, for up to {} days from the day you extend:\n",
+                         r.extensions == 1 ? std::string("once") : fmt::format("{} more times", r.extensions), r.maxduration);
+        if (!url.empty())
+            b += fmt::format("  In the web dashboard:  {}\n", url);
+        b += fmt::format("  On a login node:       ws_extend -F {} {} {}\n\n", r.fs, r.name, r.maxduration);
+    } else {
+        b += "This workspace has no extensions left. Copy what you need before it ends.\n\n";
+    }
+    b += fmt::format("You get this email every night in the last {} day{} before the workspace ends.\n", r.reminder,
+                     r.reminder == 1 ? "" : "s");
+    b += "Don't want reminders for this workspace?\n";
+    if (!url.empty())
+        b += fmt::format("  In the web dashboard:  {} (Reminder emails: Turn off)\n", url);
+    b += fmt::format("  On a login node:       ws_allocate -x -F {} --no-reminder {}\n\n", r.fs, r.name);
+    if (!r.helpfrom.empty())
+        b += fmt::format("Questions? Reply to this email or write to {}.\n", r.helpfrom);
+    return b;
 }
 
 } // end of namespace utils

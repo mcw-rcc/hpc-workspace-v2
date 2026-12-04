@@ -160,6 +160,58 @@ setup() {
     rm -f /tmp/ws/ws2-db/${USER}-REMINDER
 }
 
+# MCW: --no-reminder stores a negative reminder (opted out of reminderdefault)
+@test "ws_allocate --no-reminder opts out" {
+    [ -f ~/.ws_user.conf ] && mv -f ~/.ws_user.conf ~/.ws_user.conf_testbackup
+    run ws_allocate --config bats/ws.conf --no-reminder NOREMIND 10
+    assert_success
+    refute_output --partial "reminder email will be sent"
+    run cat /tmp/ws/ws2-db/${USER}-NOREMIND
+    assert_output --partial "reminder: -1"
+    run ws_list --config bats/ws.conf -v NOREMIND
+    assert_output --partial "reminder             : off"
+    # with a site reminderdefault the opted-out workspace still shows off
+    { cat bats/ws.conf; echo "reminderdefault: 2"; } > /tmp/ws/ws_noremind_default.conf
+    run ws_list --config /tmp/ws/ws_noremind_default.conf -v NOREMIND
+    assert_output --partial "reminder             : off"
+    rm -f /tmp/ws/ws_noremind_default.conf
+    # turn it back on with an extension that only changes settings
+    run ws_allocate --config bats/ws.conf -x -r 3 NOREMIND
+    assert_success
+    run cat /tmp/ws/ws2-db/${USER}-NOREMIND
+    assert_output --partial "reminder: 3"
+    run ws_allocate --config bats/ws.conf -x --no-reminder NOREMIND
+    assert_output --partial "turned reminder mails off"
+    run cat /tmp/ws/ws2-db/${USER}-NOREMIND
+    assert_output --partial "reminder: -1"
+    ws_release --config bats/ws.conf NOREMIND
+    [ -f ~/.ws_user.conf_testbackup ] && mv -f ~/.ws_user.conf_testbackup ~/.ws_user.conf
+    true
+}
+
+# MCW: ws_list -v shows the reminder ws_expirer will use, reminderdefault included
+@test "ws_list -v shows reminderdefault for workspaces without -r" {
+    [ -f ~/.ws_user.conf ] && mv -f ~/.ws_user.conf ~/.ws_user.conf_testbackup
+    ws_allocate --config bats/ws.conf PLAINREMIND 10
+    run ws_list --config bats/ws.conf -v PLAINREMIND
+    assert_output --partial "reminder             : off"
+    { cat bats/ws.conf; echo "reminderdefault: 2"; } > /tmp/ws/ws_plain_default.conf
+    run ws_list --config /tmp/ws/ws_plain_default.conf -v PLAINREMIND
+    refute_output --partial "reminder             : off"
+    assert_output --regexp "reminder             : [A-Z][a-z]{2} "
+    rm -f /tmp/ws/ws_plain_default.conf
+    ws_release --config bats/ws.conf PLAINREMIND
+    [ -f ~/.ws_user.conf_testbackup ] && mv -f ~/.ws_user.conf_testbackup ~/.ws_user.conf
+    true
+}
+
+@test "ws_allocate --no-reminder and -r together fail" {
+    run ws_allocate --config bats/ws.conf --no-reminder -r 3 NOREMIND_BOTH 10
+    assert_failure
+    assert_output --partial "can not be used together"
+    assert_file_not_exist /tmp/ws/ws2-db/${USER}-NOREMIND_BOTH
+}
+
 @test "ws_allocate with reminder, invalid email" {
     run ws_allocate --config bats/ws.conf -r 1 -m a@b REMINDER
     assert_output --partial "Invalid email address"
