@@ -93,3 +93,40 @@ jobs:
         PRESET: ${{ matrix.cmake_preset }}
       run: |
         sudo PRESET="$PRESET" bats --filter-tags sudo bats/test/
+
+  privileged-test:
+    name: Privileged CLI tests (${{ matrix.mode }})
+    runs-on: 'ubuntu-24.04'
+
+    strategy:
+      fail-fast: false
+      matrix:
+        # how the tools are installed: setuid root, or with file capabilities
+        mode: ["setuid", "cap"]
+
+    steps:
+    - name: Install OS package dependencies to build and test hpc-workspace
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y \
+          libboost-system-dev \
+          libboost-program-options-dev \
+          libcurl4-openssl-dev \
+          libcap-dev libcap2-bin \
+          bats bats-support bats-assert bats-file
+
+    - name: Checkout repository
+      uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+
+    - name: Configure and build code
+      run: |
+        cmake --preset release
+        cmake --build --preset release -j
+
+    - name: Run bats ${{ matrix.mode }} tests
+      env:
+        MODE: ${{ matrix.mode }}
+      run: |
+        sudo .github/scripts/privileged-tests.sh "$MODE"
