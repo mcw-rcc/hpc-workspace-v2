@@ -354,13 +354,18 @@ setup() {
 }
 
 @test "ws_restore detects duplicate workspace IDs across filesystems" {
-    ws_name=duplicate-test-$RANDOM
     target_name=duplicate-target-$RANDOM
-    wsdir1=$(ws_allocate --config bats/ws.conf -F ws1 $ws_name)
-    wsdir2=$(ws_allocate --config bats/ws.conf -F ws2 $ws_name)
-    ws_release --config bats/ws.conf -F ws1 $ws_name
-    ws_release --config bats/ws.conf -F ws2 $ws_name
-    wsid=$(ws_restore --config bats/ws.conf -l | grep $ws_name | head -1)
+    # the ID ends with the time of the release in seconds, so it is only a duplicate if both
+    # releases happen in the same second: try again when the clock ticked in between
+    for try in 1 2 3 4 5 6 7 8 9 10; do
+        ws_name=duplicate-test-$RANDOM
+        wsdir1=$(ws_allocate --config bats/ws.conf -F ws1 $ws_name)
+        wsdir2=$(ws_allocate --config bats/ws.conf -F ws2 $ws_name)
+        ws_release --config bats/ws.conf -F ws1 $ws_name
+        ws_release --config bats/ws.conf -F ws2 $ws_name
+        wsid=$(ws_restore --config bats/ws.conf -F ws1 -l | grep -x "$USER-$ws_name-[0-9]*")
+        [ "$wsid" = "$(ws_restore --config bats/ws.conf -F ws2 -l | grep -x "$USER-$ws_name-[0-9]*")" ] && break
+    done
     target_dir=$(ws_allocate --config bats/ws.conf $target_name)
     run ws_restore_notest --config bats/ws.conf $wsid $target_name
     assert_output --partial "not unique"
