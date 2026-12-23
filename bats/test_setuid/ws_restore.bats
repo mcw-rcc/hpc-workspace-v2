@@ -67,7 +67,7 @@ setup() {
     # Delete data via restore
     run sudo -u mean-user-name --preserve-env=ASAN_OPTIONS $WS_RESTORE_NOTEST -F ws1 --delete-data $wsid
     assert_success
-    assert_output --partial "deleting files as --delete-data was given"
+    assert_output --partial "and all its data have been deleted"
 
     # Data should be gone from deleted directory.  The .removed directory is owned by
     # dbuid with mode 0700, so the bats user cannot even look inside it; check as root,
