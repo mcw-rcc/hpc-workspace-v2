@@ -253,6 +253,7 @@ void Config::readYAML(string yamlstr) {
 
     readRyamlSequence(config, "deldirtimeout", global.deldirtimeout);
     readRyamlSequence(config, "expirerlogpath", global.expirerlogpath);
+    readRyamlScalar(config, "eventlogpath", global.eventlogpath); // MCW
     readRyamlScalar(config, "usermailmap", global.usermailmap); // MCW
     readRyamlScalar(config, "reminderdetails", global.reminderdetails); // MCW
     readRyamlScalar(config, "reminderurl", global.reminderurl);         // MCW
@@ -390,6 +391,8 @@ void Config::readYAML(const string yaml) {
         global.deldirtimeout = config["deldir_timeout"].as<int>();
     if (config["expirerlogpath"])
         global.expirerlogpath = config["expirerlogpath"].as<string>();
+    if (config["eventlogpath"]) // MCW
+        global.eventlogpath = config["eventlogpath"].as<string>();
     if (config["usermailmap"]) // MCW
         global.usermailmap = config["usermailmap"].as<string>();
     if (config["reminderdetails"]) // MCW

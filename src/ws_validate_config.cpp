@@ -248,6 +248,15 @@ int main(int argc, char** argv) {
         fmt::println("No expirerlogpath found, continuing");
     }
 
+    // MCW: optional, only reported when set
+    auto eventlogpath = config.eventlogpath();
+    if (eventlogpath != "") {
+        fmt::println("eventlogpath: {}", eventlogpath);
+        if (!cppfs::is_directory(eventlogpath)) {
+            spdlog::warn("event log directory {} does not exist, no events will be recorded", eventlogpath);
+        }
+    }
+
     for (auto name : wsnames) {
         auto ws = config.getFsConfig(name);
 

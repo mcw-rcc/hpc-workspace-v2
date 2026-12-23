@@ -41,6 +41,7 @@
 #include "build_info.h"
 #include "caps.h"
 #include "config.h"
+#include "events.h"
 #include "user.h"
 #include "utils.h"
 #include "ws.h"
@@ -360,6 +361,10 @@ void restore(const string name, const string target, const string username, cons
         // lower the caps and return to the DB identity (set_identity anchors at root itself)
         caps.lower_cap({CAP_DAC_OVERRIDE}, source_entry->getConfig()->dbuid(),
                        utils::SrcPos(__FILE__, __LINE__, __func__));
+
+        // MCW: only reached when data and DB entry are gone
+        const auto wsowner = source_entry->getUsername();
+        events::log(config, {"delete", source_filesystem, wsowner, events::nameFromId(name, wsowner, true), name});
     } else { // don't delete data
 
         // find target workspace
@@ -404,6 +409,8 @@ void restore(const string name, const string target, const string username, cons
         string wssourcename = cppfs::path(wsdir).parent_path().string() + "/" +
                               config.getFsConfig(source_filesystem).deletedPath + "/" + name;
 
+        bool restored = false; // MCW: for the event log
+
         caps.raise_cap({CAP_DAC_OVERRIDE, CAP_DAC_READ_SEARCH}, utils::SrcPos(__FILE__, __LINE__, __func__));
 
         if (config.restorenosub()) {
@@ -438,6 +445,7 @@ void restore(const string name, const string target, const string username, cons
                     syslog(LOG_INFO, "restore for user <%s> from <%s> to <%s> done, removed DB entry <%s>.",
                            username.c_str(), wssourcename.c_str(), targetpathname.c_str(), name.c_str());
                     spdlog::info("restore successful, database entry removed.");
+                    restored = true;
                 } catch (DatabaseException const& ex) {
                     spdlog::error("error in DB entry removal, {}", ex.what());
                 }
@@ -475,6 +483,7 @@ void restore(const string name, const string target, const string username, cons
                     syslog(LOG_INFO, "restore for user <%s> from <%s> to <%s> done, removed DB entry <%s>.",
                            username.c_str(), wssourcename.c_str(), targetpathname.c_str(), name.c_str());
                     spdlog::info("restore successful, database entry removed.");
+                    restored = true;
                 } catch (DatabaseException const& ex) {
                     spdlog::error("error in DB entry removal, {}", ex.what());
                 }
@@ -493,6 +502,13 @@ void restore(const string name, const string target, const string username, cons
         // back to the DB identity (lower_cap anchors at root internally)
         caps.lower_cap({CAP_DAC_OVERRIDE, CAP_DAC_READ_SEARCH}, config.dbuid(),
                        utils::SrcPos(__FILE__, __LINE__, __func__));
+
+        // MCW
+        if (restored) {
+            const auto wsowner = source_entry->getUsername();
+            events::log(config,
+                        {"restore", source_filesystem, wsowner, events::nameFromId(name, wsowner, true), name, target});
+        }
     }
 }
 
