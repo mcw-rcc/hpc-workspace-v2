@@ -24,6 +24,7 @@ tests/         — Catch2 unit tests per module (utils, config, caps, db, etc.)
 bats/test/     — bats integration tests (shell-level tests)
 man/           — man pages (man1 = user, man8 = admin)
 docker/        — Docker images for CI and testing
+.github/scripts/ — privileged-tests.sh, runs bats/test_setuid and bats/test_cap in CI
 vm/            — Vagrant files for Rocky/Alma Linux VMs
 ```
 
