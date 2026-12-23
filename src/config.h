@@ -72,6 +72,7 @@ struct Global_config {
     gid_t dbgid = 0;           // gid of DB user (0 = unset, rejected by validate())
     int deldirtimeout = 300;   // timeout for directory deletion in seconds
     string expirerlogpath;     // path where ws_expirer should place logfiles
+    string eventlogpath;       // MCW: directory for the event log (events.h), empty = off
     string usermailmap;        // MCW: "user address" file; ws_expirer mails users here when no address was given
     bool reminderdetails = false; // MCW: reminder mails say how to extend and how to stop them (CLI commands)
     string reminderurl;           // MCW: web page for one workspace in reminder mails, {fs} {name} {user} {id} filled in
@@ -172,6 +173,7 @@ class Config {
     vector<string> admins() const { return global.admins; };
     vector<string> adminmail() const { return global.adminmail; };
     string expirerlogpath() const { return global.expirerlogpath; };
+    string eventlogpath() const { return global.eventlogpath; }; // MCW
     string usermailmap() const { return global.usermailmap; }; // MCW
     bool reminderdetails() const { return global.reminderdetails; }; // MCW
     string reminderurl() const { return global.reminderurl; };       // MCW

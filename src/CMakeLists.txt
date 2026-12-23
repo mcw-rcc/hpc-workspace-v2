@@ -21,6 +21,8 @@ add_library(ws_common
     db.h
     dbv1.cpp
     dbv1.h
+    events.cpp
+    events.h
     user.cpp
     user.h
     utils.cpp

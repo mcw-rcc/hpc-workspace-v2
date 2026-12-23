@@ -69,3 +69,13 @@ target_link_libraries(db_test
         Catch2::Catch2WithMain
 )
 catch_discover_tests(db_test)
+
+add_executable(events_test
+    events_test.cpp
+)
+target_link_libraries(events_test
+    PRIVATE
+        ws_common
+        Catch2::Catch2WithMain
+)
+catch_discover_tests(events_test)

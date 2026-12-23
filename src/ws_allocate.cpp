@@ -39,6 +39,7 @@
 #include "build_info.h"
 #include "caps.h"
 #include "config.h"
+#include "events.h"
 #include "user.h"
 #include "utils.h"
 #include "ws.h"
@@ -694,6 +695,13 @@ bool allocate(const Config& config, const po::variables_map& opt, int duration, 
                 exit(-2);
             }
 
+            // MCW: not for changes of mail address, reminder or comment only (exp == -1)
+            if (exp != -1) {
+                const auto wsowner = dbentry->getUsername();
+                events::log(config, {"extend", foundfs, wsowner, events::nameFromId(dbid, wsowner, false), "", "",
+                                     dbentry->getExpiration(), dbentry->getExtension()});
+            }
+
         } else {
             spdlog::info("reusing workspace");
             syslog(LOG_INFO, "reusing <%s/%s>.", foundfs.c_str(), dbid.c_str());
@@ -786,6 +794,7 @@ bool allocate(const Config& config, const po::variables_map& opt, int duration, 
         auto id = fmt::format("{}-{}", owner, name);
         creationDB->createEntry(id, owner, wsdir, time(NULL), expiration, reminder, extensions, groupflag, primarygroup,
                                 mailaddress, comment);
+        events::log(config, {"create", newfilesystem, owner, name, "", "", expiration, extensions}); // MCW
 
         fmt::print("{}\n", wsdir);
         fmt::print(stderr, "remaining extensions  : {}\n", extensions);

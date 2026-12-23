@@ -305,6 +305,44 @@ the summary mail), of the form ```user@domain```. If not set, `mail_from` is use
 This lets user mails come from a helpdesk address while admin alerts come from
 an admin address.
 
+#### `eventlogpath` (MCW)
+
+Optional absolute path of an existing directory for the event log. Default: not set, nothing is
+recorded. When set, `ws_allocate`, `ws_release`, `ws_restore` and `ws_expirer` append one JSON
+line per finished action to `<eventlogpath>/<YYYY-MM>/<host>.jsonl`:
+
+```json
+{"ts":"2027-01-12T09:14:03-0600","action":"extend","fs":"lab_a","owner":"alice","by":"alice","ws":"data1","expires":"2027-03-13T09:14:03-0500","ext_left":0,"host":"node1","job":"123456","via":"cli"}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `action` | `create`, `extend`, `release`, `restore`, `expire` or `delete` |
+| `fs`, `owner`, `ws` | filesystem in the config, owner and name of the workspace |
+| `by` | user who ran the command (`root` for `ws_expirer`) |
+| `id` | name in the deleted area (release, restore, expire, delete) |
+| `into` | restore: workspace it was restored into |
+| `expires`, `ext_left` | create, extend: new expiration and extensions left |
+| `job`, `via` | `SLURM_JOB_ID`, and `WS_VIA` (a web frontend can set it; default `cli`). Both come from the environment of the caller, so do not rely on them for more than statistics |
+
+Not recorded: `ws_share` (runs without privileges), `ws_editdb`, and changes of mail address,
+reminder or comment only. `ws_release --delete-data` writes a `release` and a `delete`.
+
+The directory has to belong to `dbuid`; its mode decides who can read the log. For example, for
+a group of admins and nobody else:
+
+```
+install -d -m 2750 -o <dbuid> -g <admin group> /path/to/events
+```
+
+Directories per month get the same mode and files are created with mode 640; with the setgid bit
+they inherit the group. There is one file per host because appending is not atomic between NFS clients. Old
+months are not removed by the tools, use a cron job.
+
+A problem with the log (directory missing, disk full) never fails a command and is not shown to
+the user; it is reported to syslog. In capability mode `ws_restore` has no `CAP_CHOWN`: it can
+append to the file of its host, but not create it.
+
 #### `usermailmap` (MCW)
 
 Optional path to a file of `user address` lines (`#` starts a comment), for example

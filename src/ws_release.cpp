@@ -43,6 +43,7 @@
 #include "build_info.h"
 #include "caps.h"
 #include "config.h"
+#include "events.h"
 #include "user.h"
 #include "utils.h"
 #include "ws.h"
@@ -366,6 +367,11 @@ bool release(const Config& config, const po::variables_map& opt, string filesyst
             // remove DB entry
             dbentry->remove();
 
+            // MCW
+            const auto wsowner = dbentry->getUsername();
+            events::log(config, {"release", dbentry->getFilesystem(), wsowner, name});
+            events::log(config, {"delete", dbentry->getFilesystem(), wsowner, name});
+
             if (toplevel_gone) {
                 spdlog::info("workspace {} has been released and all its data deleted. It cannot be restored.", name);
             } else {
@@ -421,6 +427,8 @@ bool release(const Config& config, const po::variables_map& opt, string filesyst
 
             syslog(LOG_INFO, "release for user <%s> from <%s> to <%s> done.", user::getUsername().c_str(),
                    dbentry->getWSPath().c_str(), target.c_str());
+            events::log(config, {"release", dbentry->getFilesystem(), dbentry->getUsername(), name,
+                                 target.filename().string()}); // MCW
 
             spdlog::info("workspace {} released.", name);
         }

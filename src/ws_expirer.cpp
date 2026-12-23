@@ -46,6 +46,7 @@
 
 #include "build_info.h"
 #include "db.h"
+#include "events.h"
 #include "fmt/base.h"
 #include "fmt/ostream.h"
 #include "fmt/ranges.h" // IWYU pragma: keep
@@ -784,6 +785,11 @@ static expire_result_t expire_workspaces(const Config& config, const string fs, 
                     spdlog::error("   failed to move workspace: {} ({})", wspath, e.what());
                 }
 
+                // MCW
+                const auto wsowner = dbentry->getUsername();
+                events::log(config, {"expire", fs, wsowner, events::nameFromId(id, wsowner, false),
+                                     fmt::format("{}-{}", id, timestamp)});
+
                 // send expiration mail, is opt-in from admin side per filesystem, and can be overridden by user
                 std::string user_conf;
                 if (config.getFsConfig(fs).expirationmail) {
@@ -1007,6 +1013,9 @@ static expire_result_t expire_workspaces(const Config& config, const string fs, 
                 } catch (cppfs::filesystem_error& e) {
                     spdlog::error("  failed to remove: {} ({})", wspath.string(), e.what());
                 }
+                // MCW: the DB entry is gone, leftover data is removed as stray by the next runs
+                const auto wsowner = dbentry->getUsername();
+                events::log(config, {"delete", fs, wsowner, events::nameFromId(id, wsowner, true), id});
             }
         } else {
             result.inactive_keep++;
