@@ -213,6 +213,12 @@ void robust_rename(const cppfs::path src, const cppfs::path dest) {
     }
 }
 
+// MCW: send a complete mail, with an HTML copy of the text if mailhtml is set
+static bool sendMail(const Config& config, const std::string& smtpUrl, const std::string& mail_from,
+                     std::vector<std::string>& mail_to, const std::string& completeMail) {
+    return mail::sendCurl(smtpUrl, mail_from, mail_to, config.mailhtml() ? mail::addHtmlCopy(completeMail) : completeMail);
+}
+
 // construct reminder mail (does not send it)
 std::string generateReminderMail(const std::string& mail_from, std::vector<std::string>& mail_to,
                                  const long expirationtime, const std::string& wsname, const std::string& fsname,
@@ -485,7 +491,7 @@ static clean_stray_result_t clean_stray_directories(const Config& config, const 
         } else {
             std::string completeMail = generateErrorMail(mail_from, adminmails, subject);
             try {
-                if (!mail::sendCurl(smtpUrl, mail_from, adminmails, completeMail)) {
+                if (!sendMail(config, smtpUrl, mail_from, adminmails, completeMail)) {
                     spdlog::error("Failed to send email, please check the mailaddress in the DB Entry");
                 }
             } catch (const std::exception& e) {
@@ -712,7 +718,7 @@ static expire_result_t expire_workspaces(const Config& config, const string fs, 
         } else {
             std::string completeMail = generateErrorMail(adminmail_from, adminmails, subject);
             try {
-                if (!mail::sendCurl(smtpUrl, adminmail_from, adminmails, completeMail)) {
+                if (!sendMail(config, smtpUrl, adminmail_from, adminmails, completeMail)) {
                     spdlog::error("Failed to send email, please check the mailaddress in the DB Entry");
                 }
             } catch (const std::exception& e) {
@@ -831,7 +837,7 @@ static expire_result_t expire_workspaces(const Config& config, const string fs, 
                             spdlog::info("    sending expiration mail to {} for entry {}", mail_to, id);
 
                             try {
-                                if (!mail::sendCurl(smtpUrl, mail_from, mail_to, completeMail)) {
+                                if (!sendMail(config, smtpUrl, mail_from, mail_to, completeMail)) {
                                     spdlog::error("Failed to send email, please check the mailaddress in the DB Entry");
                                 }
                             } catch (const std::exception& e) {
@@ -875,14 +881,17 @@ static expire_result_t expire_workspaces(const Config& config, const string fs, 
                             info.user = dbentry->getUsername();
                             info.name = (id.rfind(info.user + "-", 0) == 0) ? id.substr(info.user.size() + 1) : id;
                             info.path = dbentry->getWSPath();
-                            char buf[64];
-                            const time_t exp = expiration;
-                            std::strftime(buf, sizeof(buf), "%a %b %e, %Y at %H:%M", std::localtime(&exp));
-                            info.ends = buf;
+                            info.ends = utils::formatTime(expiration, "%a %b %-d, %Y at %H:%M");
                             info.daysleft = std::max(0L, (expiration - time(nullptr) + 24 * 3600 - 1) / (24 * 3600));
                             info.extensions = dbentry->getExtension();
                             info.maxduration = config.getFsConfig(fs).maxduration > 0 ? config.getFsConfig(fs).maxduration
                                                                                        : config.durationdefault();
+                            info.keeptime = config.getFsConfig(fs).keeptime;
+                            const time_t erase = utils::eraseTime(config.erasedate(), time(nullptr));
+                            if (erase > 0 && erase < expiration + info.keeptime * 24 * 3600) {
+                                info.erased = utils::formatTime(erase, "%a %b %-d, %Y");
+                                info.erasedfirst = erase <= expiration;
+                            }
                             info.reminder = reminder;
                             info.helpfrom = mail_from;
                             info.urltemplate = config.reminderurl();
@@ -892,7 +901,7 @@ static expire_result_t expire_workspaces(const Config& config, const string fs, 
                         spdlog::info("    sending reminder mail to {} for entry {}", mail_to, id);
                         // fmt::print("{}", completeMail);
                         try {
-                            if (!mail::sendCurl(smtpUrl, mail_from, mail_to, completeMail)) {
+                            if (!sendMail(config, smtpUrl, mail_from, mail_to, completeMail)) {
                                 spdlog::error("Failed to send email, please check the mailaddress in the DB Entry");
                             }
                         } catch (const std::exception& e) {
@@ -1264,7 +1273,7 @@ int main(int argc, char** argv) {
         std::vector<std::string> adminmails = config.adminmail();
         std::string completeMail = generateSummaryMail(mail_from, adminmails, runinfo, summary);
         try {
-            if (!mail::sendCurl(smtpUrl, mail_from, adminmails, completeMail)) {
+            if (!sendMail(config, smtpUrl, mail_from, adminmails, completeMail)) {
                 spdlog::error("Failed to send email, please check the mailaddress in the DB Entry");
             }
         } catch (const std::exception& e) {

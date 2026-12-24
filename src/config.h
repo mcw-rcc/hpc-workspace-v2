@@ -74,7 +74,9 @@ struct Global_config {
     string expirerlogpath;     // path where ws_expirer should place logfiles
     string eventlogpath;       // MCW: directory for the event log (events.h), empty = off
     string usermailmap;        // MCW: "user address" file; ws_expirer mails users here when no address was given
+    bool mailhtml = false;        // MCW: mails of ws_expirer also have an HTML copy of the text
     bool reminderdetails = false; // MCW: reminder mails say how to extend and how to stop them (CLI commands)
+    string erasedate;             // MCW: YYYY-MM-DD, all workspaces are erased that day (text of reminder mails)
     string reminderurl;           // MCW: web page for one workspace in reminder mails, {fs} {name} {user} {id} filled in
     bool restorenosub = false; // if true, restore will not create subdirectories for workspaces
 };
@@ -175,7 +177,9 @@ class Config {
     string expirerlogpath() const { return global.expirerlogpath; };
     string eventlogpath() const { return global.eventlogpath; }; // MCW
     string usermailmap() const { return global.usermailmap; }; // MCW
+    bool mailhtml() const { return global.mailhtml; };               // MCW
     bool reminderdetails() const { return global.reminderdetails; }; // MCW
+    string erasedate() const { return global.erasedate; };           // MCW
     string reminderurl() const { return global.reminderurl; };       // MCW
     int maxuserworkspaces() const { return global.maxuserworkspaces; };
     bool restorenosub() const { return global.restorenosub; };

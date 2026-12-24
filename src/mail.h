@@ -51,6 +51,15 @@ UserMailMap parseUserMailMap(const std::string& content);
 // nothing was stored.
 std::string resolveRecipient(const std::string& stored, const std::string& owner, const UserMailMap& map);
 
+// MCW: plain text as simple HTML with the same lines: escaped, http(s) links clickable, indented
+// lines and lines with columns in a fixed-width font, lines in capitals bold.
+std::string textToHtml(const std::string& text);
+
+// MCW: a complete mail with one text/plain part (as ws_expirer builds them) with an HTML copy of the
+// text added (multipart/alternative). Some mail programs remove line breaks from plain text they find
+// needless, but leave HTML alone. A mail of any other form is returned unchanged.
+std::string addHtmlCopy(const std::string& mail);
+
 } // namespace mail
 
 #endif

@@ -255,7 +255,9 @@ void Config::readYAML(string yamlstr) {
     readRyamlSequence(config, "expirerlogpath", global.expirerlogpath);
     readRyamlScalar(config, "eventlogpath", global.eventlogpath); // MCW
     readRyamlScalar(config, "usermailmap", global.usermailmap); // MCW
+    readRyamlScalar(config, "mailhtml", global.mailhtml);               // MCW
     readRyamlScalar(config, "reminderdetails", global.reminderdetails); // MCW
+    readRyamlScalar(config, "erasedate", global.erasedate);             // MCW
     readRyamlScalar(config, "reminderurl", global.reminderurl);         // MCW
     readRyamlSequence(config, "maxuserworkspaces", global.maxuserworkspaces);
 
@@ -395,8 +397,12 @@ void Config::readYAML(const string yaml) {
         global.eventlogpath = config["eventlogpath"].as<string>();
     if (config["usermailmap"]) // MCW
         global.usermailmap = config["usermailmap"].as<string>();
+    if (config["mailhtml"]) // MCW
+        global.mailhtml = config["mailhtml"].as<bool>();
     if (config["reminderdetails"]) // MCW
         global.reminderdetails = config["reminderdetails"].as<bool>();
+    if (config["erasedate"]) // MCW
+        global.erasedate = config["erasedate"].as<string>();
     if (config["reminderurl"]) // MCW
         global.reminderurl = config["reminderurl"].as<string>();
     if (config["maxuserworkspaces"])

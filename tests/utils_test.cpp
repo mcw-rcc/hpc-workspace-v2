@@ -616,6 +616,33 @@ TEST_CASE("utils::extensionAllowedAt with extensionwindow", "[utils][mcw]") {
     }
 }
 
+TEST_CASE("mail::textToHtml", "[mail][mcw]") {
+    const auto h = mail::textToHtml("Hello <b> & \"x\",\n\nNEED MORE TIME?\n  run:  ws_extend a 60\nSee https://e.org/?a=1&b=2.\n\n");
+    REQUIRE(h.find("Hello &lt;b&gt; &amp; &quot;x&quot;,<br>\r\n<br>\r\n<b>NEED MORE TIME?</b><br>\r\n<span") !=
+            std::string::npos);
+    REQUIRE(h.find(">&nbsp;&nbsp;run:&nbsp; ws_extend a 60</span><br>") != std::string::npos);
+    REQUIRE(h.find("See <a href=\"https://e.org/?a=1&amp;b=2\">https://e.org/?a=1&amp;b=2</a>.\r\n</div>") !=
+            std::string::npos);
+    REQUIRE(mail::textToHtml("").find("<div") != std::string::npos);
+    REQUIRE(mail::textToHtml("https://").find("</html>") != std::string::npos);
+}
+
+TEST_CASE("mail::addHtmlCopy", "[mail][mcw]") {
+    const std::string head = "From: a@e.org\r\nMIME-Version: 1.0\r\n";
+    const std::string plain = "--B\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nline 1\r\nline 2\r\n\r\n";
+    const std::string m = head + "Content-Type: multipart/mixed; boundary=B\r\n\r\n" + plain + "--B--\r\n\r\n";
+    const auto r = mail::addHtmlCopy(m);
+    REQUIRE(r.rfind(head + "Content-Type: multipart/alternative; boundary=B\r\n\r\n" + plain + "--B\r\n", 0) == 0);
+    REQUIRE(r.find("Content-Type: text/html; charset=UTF-8\r\n") != std::string::npos);
+    REQUIRE(r.find("line 1<br>\r\nline 2\r\n</div>") != std::string::npos);
+    REQUIRE(r.substr(r.size() - 9) == "--B--\r\n\r\n");
+    // not one text part: unchanged
+    REQUIRE(mail::addHtmlCopy("") == "");
+    REQUIRE(mail::addHtmlCopy(r) == r);
+    const std::string two = head + "Content-Type: multipart/mixed; boundary=B\r\n\r\n" + plain + plain + "--B--\r\n\r\n";
+    REQUIRE(mail::addHtmlCopy(two) == two);
+}
+
 TEST_CASE("mail::parseUserMailMap", "[mail][mcw]") {
     auto m = mail::parseUserMailMap("# uid mail\n"
                                     "ab12345 alice.smith@example.edu\n"
@@ -705,6 +732,39 @@ TEST_CASE("utils::reminder mail text", "[utils][mcw]") {
         REQUIRE(b.find("last 7 days") != std::string::npos);
         REQUIRE(b.find("dashboard") == std::string::npos);
         REQUIRE(b.find("help@example.edu") != std::string::npos);
+    }
+    SECTION("body before all of scratch is erased") {
+        r.keeptime = 14;
+        r.erased = "Tue Jul 13, 2027";
+        auto b = utils::reminderBody(r);
+        REQUIRE(b.find("restore it only until Tue Jul 13, 2027. All of scratch is erased that day") != std::string::npos);
+        REQUIRE(b.find("14 days") == std::string::npos);
+        r.erasedfirst = true;
+        b = utils::reminderBody(r);
+        REQUIRE(b.find("All of scratch is erased on Tue Jul 13, 2027. This workspace can not be restored") !=
+                std::string::npos);
+        REQUIRE(b.find("14 days") == std::string::npos);
+    }
+    SECTION("time format, no double space for a one-digit day") {
+        const long t = utils::eraseTime("2027-01-03", 0) + 4 * 3600 + 59 * 60;
+        REQUIRE(utils::formatTime(t, "%a %b %-d, %Y at %H:%M") == "Sun Jan 3, 2027 at 04:59");
+        REQUIRE(utils::formatTime(LONG_MAX, "%Y") == std::to_string(LONG_MAX));
+    }
+    SECTION("erase date") {
+        REQUIRE(utils::eraseTime("2027-07-13", 0) > 0);
+        REQUIRE(utils::eraseTime("2027-07-14", 0) - utils::eraseTime("2027-07-13", 0) == 86400);
+        REQUIRE(utils::eraseTime("2020-01-01", 1700000000) == 0); // past
+        for (const char* bad : {"", "soon", "2027-7-13", "2027-07-13x", "13.07.2027"})
+            REQUIRE(utils::eraseTime(bad, 0) == 0);
+    }
+    SECTION("body says how long it can be restored") {
+        REQUIRE(utils::reminderBody(r).find("When it ends, it is deleted for good.\n") != std::string::npos);
+        r.keeptime = 14;
+        REQUIRE(utils::reminderBody(r).find(
+                    "04:59.\n\nAfter it ends, you can restore it for 14 days. Then it is deleted for good.\n\n") !=
+                std::string::npos);
+        r.keeptime = 1;
+        REQUIRE(utils::reminderBody(r).find("restore it for 1 day.") != std::string::npos);
     }
     SECTION("body with a url") {
         r.urltemplate = "https://x.example.edu/d/go?fs={fs}&ws={name}";

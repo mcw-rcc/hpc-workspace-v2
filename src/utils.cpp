@@ -946,12 +946,41 @@ std::string reminderSubject(const ReminderInfo& r) {
                        r.ends);
 }
 
+std::string formatTime(const long t, const char* format) {
+    const time_t time = t;
+    struct tm tm {};
+    char buf[128];
+    if (localtime_r(&time, &tm) == nullptr || strftime(buf, sizeof(buf), format, &tm) == 0)
+        return std::to_string(t);
+    return buf;
+}
+
+long eraseTime(const std::string& erasedate, const long now) {
+    struct tm tm {};
+    const char* end = strptime(erasedate.c_str(), "%Y-%m-%d", &tm);
+    if (erasedate.size() != 10 || end == nullptr || *end != '\0')
+        return 0;
+    tm.tm_isdst = -1;
+    const long t = mktime(&tm);
+    return t > now ? t : 0;
+}
+
 std::string reminderBody(const ReminderInfo& r) {
     const std::string url = r.urltemplate.empty() ? "" : fillReminderUrl(r.urltemplate, r);
     std::string b;
-    b += fmt::format("Your workspace {} ends on {}.\n", r.path, r.ends);
-    b += "After that it can still be restored for a while, then it is deleted for good.\n";
-    b += "Copy anything you want to keep to a place that is not scratch before then.\n\n";
+    b += fmt::format("Your workspace {} ends on {}.\n\n", r.path, r.ends);
+    if (!r.erased.empty() && r.erasedfirst)
+        b += fmt::format("All of scratch is erased on {}. This workspace can not be restored after that.\n\n", r.erased);
+    else if (!r.erased.empty())
+        b += fmt::format("After it ends, you can restore it only until {}. All of scratch is erased that day, and "
+                         "nothing can be recovered.\n\n",
+                         r.erased);
+    else if (r.keeptime > 0)
+        b += fmt::format("After it ends, you can restore it for {} day{}. Then it is deleted for good.\n\n", r.keeptime,
+                         r.keeptime == 1 ? "" : "s");
+    else
+        b += "When it ends, it is deleted for good.\n\n";
+    b += "Want to keep something? Copy it to a place that is not scratch before the workspace ends.\n\n";
     if (r.extensions > 0) {
         b += fmt::format("NEED MORE TIME? You can extend it {}, for up to {} days from the day you extend:\n",
                          r.extensions == 1 ? std::string("once") : fmt::format("{} more times", r.extensions), r.maxduration);
