@@ -881,10 +881,7 @@ static expire_result_t expire_workspaces(const Config& config, const string fs, 
                             info.user = dbentry->getUsername();
                             info.name = (id.rfind(info.user + "-", 0) == 0) ? id.substr(info.user.size() + 1) : id;
                             info.path = dbentry->getWSPath();
-                            char buf[64];
-                            const time_t exp = expiration;
-                            std::strftime(buf, sizeof(buf), "%a %b %-d, %Y at %H:%M", std::localtime(&exp));
-                            info.ends = buf;
+                            info.ends = utils::formatTime(expiration, "%a %b %-d, %Y at %H:%M");
                             info.daysleft = std::max(0L, (expiration - time(nullptr) + 24 * 3600 - 1) / (24 * 3600));
                             info.extensions = dbentry->getExtension();
                             info.maxduration = config.getFsConfig(fs).maxduration > 0 ? config.getFsConfig(fs).maxduration
@@ -892,8 +889,7 @@ static expire_result_t expire_workspaces(const Config& config, const string fs, 
                             info.keeptime = config.getFsConfig(fs).keeptime;
                             const time_t erase = utils::eraseTime(config.erasedate(), time(nullptr));
                             if (erase > 0 && erase < expiration + info.keeptime * 24 * 3600) {
-                                std::strftime(buf, sizeof(buf), "%a %b %-d, %Y", std::localtime(&erase));
-                                info.erased = buf;
+                                info.erased = utils::formatTime(erase, "%a %b %-d, %Y");
                                 info.erasedfirst = erase <= expiration;
                             }
                             info.reminder = reminder;

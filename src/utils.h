@@ -235,6 +235,8 @@ struct ReminderInfo {
     bool erasedfirst = false; // erased before the workspace ends
     int reminder = 0;      // days before expiry the reminders start
 };
+// MCW: local time with a strftime format; the plain number if it can not be formatted
+std::string formatTime(const long t, const char* format);
 // MCW: erasedate (YYYY-MM-DD, start of that day in local time) as epoch; 0 if empty, not a date, or past
 long eraseTime(const std::string& erasedate, const long now);
 std::string fillReminderUrl(const std::string& tmpl, const ReminderInfo& r);

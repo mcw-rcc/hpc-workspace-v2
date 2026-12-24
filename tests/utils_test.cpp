@@ -745,6 +745,11 @@ TEST_CASE("utils::reminder mail text", "[utils][mcw]") {
                 std::string::npos);
         REQUIRE(b.find("14 days") == std::string::npos);
     }
+    SECTION("time format, no double space for a one-digit day") {
+        const long t = utils::eraseTime("2027-01-03", 0) + 4 * 3600 + 59 * 60;
+        REQUIRE(utils::formatTime(t, "%a %b %-d, %Y at %H:%M") == "Sun Jan 3, 2027 at 04:59");
+        REQUIRE(utils::formatTime(LONG_MAX, "%Y") == std::to_string(LONG_MAX));
+    }
     SECTION("erase date") {
         REQUIRE(utils::eraseTime("2027-07-13", 0) > 0);
         REQUIRE(utils::eraseTime("2027-07-14", 0) - utils::eraseTime("2027-07-13", 0) == 86400);

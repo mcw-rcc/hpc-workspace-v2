@@ -946,6 +946,15 @@ std::string reminderSubject(const ReminderInfo& r) {
                        r.ends);
 }
 
+std::string formatTime(const long t, const char* format) {
+    const time_t time = t;
+    struct tm tm {};
+    char buf[128];
+    if (localtime_r(&time, &tm) == nullptr || strftime(buf, sizeof(buf), format, &tm) == 0)
+        return std::to_string(t);
+    return buf;
+}
+
 long eraseTime(const std::string& erasedate, const long now) {
     struct tm tm {};
     const char* end = strptime(erasedate.c_str(), "%Y-%m-%d", &tm);
