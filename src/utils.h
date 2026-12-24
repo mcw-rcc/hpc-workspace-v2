@@ -229,8 +229,14 @@ struct ReminderInfo {
     long daysleft = 0;     // whole days left, at least 0
     int extensions = 0;    // extensions left
     int maxduration = 0;   // most days one extension gives
+    long keeptime = 0;     // days it can be restored after it ended
+    std::string erased;    // day all workspaces are erased, formatted; only set if that is before
+                           // the end of keeptime (see eraseBefore)
+    bool erasedfirst = false; // erased before the workspace ends
     int reminder = 0;      // days before expiry the reminders start
 };
+// MCW: erasedate (YYYY-MM-DD, start of that day in local time) as epoch; 0 if empty, not a date, or past
+long eraseTime(const std::string& erasedate, const long now);
 std::string fillReminderUrl(const std::string& tmpl, const ReminderInfo& r);
 std::string reminderSubject(const ReminderInfo& r);
 std::string reminderBody(const ReminderInfo& r);

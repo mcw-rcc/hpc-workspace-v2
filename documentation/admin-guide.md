@@ -394,6 +394,13 @@ says. `ws_allocate -x -r <days> <id>` turns reminders back on, and
 `ws_allocate -x --no-reminder <id>` turns them off on an existing workspace.
 `--no-reminder` and `-r` can not be given together.
 
+#### `mailhtml` (MCW)
+
+If `true`, the mails `ws_expirer` sends (reminder, expiration, errors and summary to admins) have an
+HTML copy of the text next to the plain text (`multipart/alternative`). Outlook removes line breaks
+from plain-text mail when it finds them needless, so lists and commands run together; it leaves HTML
+alone. Default: `false`, plain text only.
+
 #### `reminderdetails` (MCW)
 
 `true` makes reminder mails say what to do: when the workspace ends, how to extend it
@@ -401,6 +408,12 @@ says. `ws_allocate -x -r <days> <id>` turns reminders back on, and
 reminders for that workspace (`ws_allocate -x -F <fs> --no-reminder <name>`). The subject
 becomes "Your workspace <name> ends in N days (<date>)". Default `false`: upstream's one-line
 mail.
+
+#### `erasedate` (MCW)
+
+Optional day (`YYYY-MM-DD`) on which all workspaces are erased, for example to rebuild the file
+system. With `reminderdetails`, reminder mails then do not promise a restore past that day. It only
+changes the text; nothing is deleted because of it. A day in the past is ignored.
 
 #### `reminderurl` (MCW)
 
