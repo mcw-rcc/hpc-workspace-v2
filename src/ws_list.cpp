@@ -111,8 +111,12 @@ void print_entry(const DBEntry* entry, const Config config, const bool verbose, 
 
     if (!listexpired) {
         remaining = entry->getRemaining();
-        fmt::println("    remaining time       : {} days, {} hours", remaining / (24 * 3600),
-                     (remaining % (24 * 3600)) / 3600);
+        // MCW: ended, but the expirer has not been here yet: no negative times
+        if (remaining < 0)
+            fmt::println("    remaining time       : ended, will be removed soon");
+        else
+            fmt::println("    remaining time       : {} days, {} hours", remaining / (24 * 3600),
+                         (remaining % (24 * 3600)) / 3600);
     } else {
         if (entry->getReleaseTime() != 0) {
             fmt::println("    remaining time       : {}", "released");

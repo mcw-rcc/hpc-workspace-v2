@@ -676,7 +676,11 @@ int main(int argc, char** argv) {
                 exit(-1);
             }
         }
-        if (check_name(name, real_username)) {
+        if (!check_name(name, real_username)) {
+            // MCW: it is the name with the number at the end
+            spdlog::error("use the name as ws_restore -l prints it, nothing was changed.");
+            exit(1);
+        } else {
             // The human-check must not trust argv[0]: the caller fully controls it
             // (bash exec -a, renamed symlinks, ...), which would let scripts skip the
             // test. /proc/self/exe is set by the kernel to the actually executed file,

@@ -141,7 +141,7 @@ setup() {
     wsdir=$(ws_allocate --config bats/ws.conf $ws_name)
     run ws_restore_notest --config bats/ws.conf fake-workspace-id-12345 $ws_name
     assert_output --partial "invalid workspace name"
-    assert_success
+    assert_failure
     ws_release --config bats/ws.conf $ws_name
 }
 

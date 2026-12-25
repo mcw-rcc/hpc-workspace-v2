@@ -745,3 +745,24 @@ cleanup() {
     assert_not_exist /tmp/ws/ws2/1/no_such_user_xyz-ROOTNOUSER
     assert_not_exist /tmp/ws/ws2/2/no_such_user_xyz-ROOTNOUSER
 }
+
+# MCW: a negative or zero number of days is refused, not turned into the maximum
+@test "ws_allocate refuses days below 1 and says why" {
+    for d in "-d -5" "-d 0" "-d 3.5" "-d abc"; do
+        run ws_allocate --config bats/ws.conf $d NEGDAYS
+        assert_failure
+        assert_output --partial "error"
+    done
+    run ws_list --config bats/ws.conf NEGDAYS
+    refute_output --partial "NEGDAYS"
+}
+
+@test "ws_allocate negative extension uses no extension" {
+    ws_allocate --config bats/ws.conf NEGEXT 5
+    before=$(ws_list --config bats/ws.conf NEGEXT | grep -E "expiration|extensions")
+    run ws_allocate --config bats/ws.conf -x -d -3 NEGEXT
+    assert_failure
+    assert_output --partial "must be 1 or more"
+    assert_equal "$(ws_list --config bats/ws.conf NEGEXT | grep -E "expiration|extensions")" "$before"
+    ws_release --config bats/ws.conf NEGEXT
+}

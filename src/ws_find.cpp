@@ -177,6 +177,11 @@ int main(int argc, char** argv) {
             userpattern = "*";
         }
     } else {
+        // MCW: do not ignore -u: a script would get the caller's own workspace of that name
+        if (user != "" && user != username) {
+            spdlog::error("only admins can look up another user's workspaces with -u, use -g for your group's.");
+            exit(-1);
+        }
         userpattern = username;
     }
 
@@ -197,7 +202,9 @@ int main(int argc, char** argv) {
         fslist = validfs;
     }
 
-    vector<std::unique_ptr<DBEntry>> entrylist;
+    // MCW: first match of each filesystem. The same name in two of them is an error, as in ws_extend and
+    // ws_release: taking the first one silently put data into the wrong lab.
+    vector<pair<string, string>> found;
 
     // iterate over filesystems and print or create list to be sorted
     for (auto const& fs : fslist) {
@@ -220,8 +227,8 @@ int main(int argc, char** argv) {
                     std::unique_ptr<DBEntry> entry(db->readEntry(id, false));
                     // if entry is valid
                     if (entry) {
-                        fmt::print("{}\n", entry->getWSPath());
-                        exit(0);
+                        found.push_back({fs, entry->getWSPath()});
+                        break;
                     }
                 } catch (DatabaseException& e) {
                     spdlog::warn("error reading DB: {}", e.what());
@@ -233,6 +240,17 @@ int main(int argc, char** argv) {
         }
 
     } // loop fslist
+
+    if (found.size() == 1) {
+        fmt::print("{}\n", found[0].second);
+        exit(0);
+    }
+    if (found.size() > 1) {
+        spdlog::error("there are {} workspaces with that name, please use -F to specify filesystem:", found.size());
+        for (const auto& [fs, path] : found)
+            spdlog::error("  -F {}  {}", fs, path);
+        exit(-1);
+    }
 
     // if we get here, we did not find the workspace
     spdlog::error("workspace not found!");
