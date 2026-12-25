@@ -106,6 +106,12 @@ void commandline(po::variables_map& opt, string& name, int& duration, string& fi
     try {
         po::store(po::command_line_parser(argc, argv).options(all_options).positional(p).run(), opt);
         po::notify(opt);
+    } catch (const po::error& e) {
+        // MCW: say what is wrong (e.g. "3.5" or "abc" days), not only how to use it
+        spdlog::error("{}", e.what());
+        fmt::println(stderr, "Usage: {} [options] workspace_name duration    (duration: a whole number of days; "
+                             "--help shows all options)", argv[0]);
+        exit(1);
     } catch (...) {
         fmt::print(stderr, "Usage: {} [options] workspace_name duration\n", argv[0]);
         fmt::println(stderr, "{}", cmd_options);
@@ -124,6 +130,13 @@ void commandline(po::variables_map& opt, string& name, int& duration, string& fi
         utils::printVersion("ws_allocate");
         utils::printBuildFlags();
         exit(0);
+    }
+
+    // MCW: a negative number used to become the maximum, and an extension with it used up the only one.
+    // 0 is for changes without a new end date (-x -r, -m, -c), so only with -x.
+    if (opt.count("duration") && (duration < 0 || (duration == 0 && !opt.count("extension")))) {
+        spdlog::error("the number of days must be 1 or more, nothing was changed.");
+        exit(1);
     }
 
     // MCW: --no-reminder opts this workspace out of reminder mails, including the site's
@@ -221,7 +234,9 @@ void commandline(po::variables_map& opt, string& name, int& duration, string& fi
                 if (mailaddress.length() > 0) {
                     spdlog::info("Took email address <{}> from users config.", mailaddress);
                 } else {
-                    mailaddress = user::getUsername();
+                    // MCW: changing the reminder of an existing workspace keeps the address it has
+                    if (!(extension && !config.usermailmap().empty()))
+                        mailaddress = user::getUsername();
                     // MCW: with a mail map the expirer finds the address, nothing to worry the user with
                     if (config.usermailmap().empty()) {
                         spdlog::info("could not read email from users config ~/.ws_user.conf.");
@@ -651,7 +666,7 @@ bool allocate(const Config& config, const po::variables_map& opt, int duration, 
                         spdlog::warn("duration shorter than remaining time ({})",
                                      (dbentry->getRemaining() / (3600L * 24L)));
                         fmt::print(stderr,
-                                   "Do you want to continue (consuming an extension) shortening the duration? [y/n]: ");
+                                   "Do you want to continue shortening the duration? No extension is used. [y/n]: ");
                         string answer;
                         cin >> answer;
                         if (answer != "y" && answer != "Y") {
@@ -708,7 +723,8 @@ bool allocate(const Config& config, const po::variables_map& opt, int duration, 
             }
 
         } else {
-            spdlog::info("reusing workspace");
+            spdlog::info("reusing workspace"); // MCW: a wrapper may have announced other settings
+            spdlog::info("it exists already: its end date and who can access it were not changed");
             syslog(LOG_INFO, "reusing <%s/%s>.", foundfs.c_str(), dbid.c_str());
         }
 
@@ -880,7 +896,7 @@ int main(int argc, char** argv) {
         duration = min(config.durationdefault(), config.maxduration());
     }
 
-    if (duration > 0 && reminder >= duration) { // MCW: 0 = the end date stays as it is
+    if (duration > 0 && reminder > duration) { // MCW: 0 = the end date stays as it is
         spdlog::warn("with current settings, reminder email is sent after workspace expiry!");
     }
 

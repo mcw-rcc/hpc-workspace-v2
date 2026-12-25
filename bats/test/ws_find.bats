@@ -85,3 +85,25 @@ setup() {
 cleanup() {
     ws_release --config bats/ws.conf $ws_name
 }
+
+# MCW: the same name in two filesystems is an error, not the first match
+@test "ws_find same name in two filesystems needs -F" {
+    ws_allocate --config bats/ws.conf -F ws1 FINDTWICE 1
+    p2=$(ws_allocate --config bats/ws.conf -F ws2 FINDTWICE 1)
+    run ws_find --config bats/ws.conf FINDTWICE
+    assert_failure
+    assert_output --partial "please use -F"
+    run ws_find --config bats/ws.conf -F ws2 FINDTWICE
+    assert_success
+    assert_output "$p2"
+    ws_release --config bats/ws.conf -F ws1 FINDTWICE
+    ws_release --config bats/ws.conf -F ws2 FINDTWICE
+}
+
+@test "ws_find -u for somebody else is refused for non-admins" {
+    ws_allocate --config bats/ws.conf FINDU 1
+    run ws_find --config bats/ws.conf -u nobody FINDU
+    assert_failure
+    assert_output --partial "only admins"
+    ws_release --config bats/ws.conf FINDU
+}
