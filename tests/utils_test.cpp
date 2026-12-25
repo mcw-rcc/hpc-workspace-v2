@@ -750,6 +750,15 @@ TEST_CASE("utils::reminder mail text", "[utils][mcw]") {
         REQUIRE(utils::formatTime(t, "%a %b %-d, %Y at %H:%M") == "Sun Jan 3, 2027 at 04:59");
         REQUIRE(utils::formatTime(LONG_MAX, "%Y") == std::to_string(LONG_MAX));
     }
+    SECTION("days until: calendar days, not rounded hours") {
+        const long day = utils::eraseTime("2026-12-24", 0);
+        const long now = day + 70 * 60; // 01:10, when the reminders go out
+        REQUIRE(utils::daysUntil(day + 4 * 86400L + 9 * 3600 + 18 * 60, now) == 4); // 4 days and 8 hours
+        REQUIRE(utils::daysUntil(day + 4 * 86400L + 30 * 60, now) == 4);            // a little under 4 days
+        REQUIRE(utils::daysUntil(day + 86400L + 600, day + 23 * 3600L) == 1);
+        REQUIRE(utils::daysUntil(day + 23 * 3600L, now) == 0);
+        REQUIRE(utils::daysUntil(day - 86400L, now) == 0); // past
+    }
     SECTION("erase date") {
         REQUIRE(utils::eraseTime("2027-07-13", 0) > 0);
         REQUIRE(utils::eraseTime("2027-07-14", 0) - utils::eraseTime("2027-07-13", 0) == 86400);

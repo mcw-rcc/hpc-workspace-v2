@@ -222,8 +222,13 @@ void commandline(po::variables_map& opt, string& name, int& duration, string& fi
                     spdlog::info("Took email address <{}> from users config.", mailaddress);
                 } else {
                     mailaddress = user::getUsername();
-                    spdlog::info("could not read email from users config ~/.ws_user.conf.");
-                    spdlog::info("reminder email will be sent to local user account");
+                    // MCW: with a mail map the expirer finds the address, nothing to worry the user with
+                    if (config.usermailmap().empty()) {
+                        spdlog::info("could not read email from users config ~/.ws_user.conf.");
+                        spdlog::info("reminder email will be sent to local user account");
+                    } else {
+                        spdlog::info("reminder email will be sent to the address of your account");
+                    }
                 }
             }
         }
@@ -232,7 +237,7 @@ void commandline(po::variables_map& opt, string& name, int& duration, string& fi
     // fix duration if none given and there is one in user config
     if (duration == -1) {
         if (extension && (mailaddress != "" || comment != "" || reminder != 0)) {
-            spdlog::info("setting duration to 0");
+            spdlog::debug("setting duration to 0");
             duration = 0;
         } else {
             auto userduration = userconfig.getDuration();
@@ -875,7 +880,7 @@ int main(int argc, char** argv) {
         duration = min(config.durationdefault(), config.maxduration());
     }
 
-    if (reminder >= duration) {
+    if (duration > 0 && reminder >= duration) { // MCW: 0 = the end date stays as it is
         spdlog::warn("with current settings, reminder email is sent after workspace expiry!");
     }
 

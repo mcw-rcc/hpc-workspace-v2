@@ -152,7 +152,7 @@ setup() {
     wsid=$(ws_restore --config bats/ws.conf -l | grep $ws_name | head -1)
     run ws_restore_notest --config bats/ws.conf $wsid nonexistent-target-$RANDOM
     assert_output --partial "target does not exist"
-    assert_success
+    assert_failure
 }
 
 @test "ws_restore invalid workspace name with slash" {
@@ -414,6 +414,9 @@ setup() {
 
     # the prompt appeared => ruh test ran despite the spoofed argv[0]
     assert_output --partial "Animal"
+    # ... and says that nothing happened, with an exit code (it used to end silently with 0)
+    assert_failure
+    assert_output --partial "nothing was restored"
     # ... and failed on EOF => entry still restorable, data untouched
     # (note: -l takes a name pattern matched as user-pattern, so filter the
     # full list for the unique wsid instead of passing it as pattern arg)
