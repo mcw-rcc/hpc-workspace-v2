@@ -882,7 +882,7 @@ static expire_result_t expire_workspaces(const Config& config, const string fs, 
                             info.name = (id.rfind(info.user + "-", 0) == 0) ? id.substr(info.user.size() + 1) : id;
                             info.path = dbentry->getWSPath();
                             info.ends = utils::formatTime(expiration, "%a %b %-d, %Y at %H:%M");
-                            info.daysleft = std::max(0L, (expiration - time(nullptr) + 24 * 3600 - 1) / (24 * 3600));
+                            info.daysleft = utils::daysUntil(expiration, time(nullptr));
                             info.extensions = dbentry->getExtension();
                             info.maxduration = config.getFsConfig(fs).maxduration > 0 ? config.getFsConfig(fs).maxduration
                                                                                        : config.durationdefault();

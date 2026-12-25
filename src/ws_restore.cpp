@@ -217,7 +217,7 @@ void restore(const string name, const string target, const string username, cons
             fslist.push_back(filesystem);
         } else {
             spdlog::error("invalid filesystem given.");
-            return;
+            exit(1);
         }
     } else {
         fslist = validfs;
@@ -264,7 +264,7 @@ void restore(const string name, const string target, const string username, cons
 
     if (!config.getFsConfig(source_filesystem).restorable) {
         spdlog::error("it is not possible to restore workspaces in this filesystem.");
-        return;
+        exit(1);
     }
 
     std::unique_ptr<Database> source_db;
@@ -273,7 +273,7 @@ void restore(const string name, const string target, const string username, cons
     } catch (DatabaseException& e) {
         spdlog::error(e.what());
         spdlog::error("aborting");
-        return;
+        exit(1);
     }
 
     // get source entry
@@ -282,7 +282,7 @@ void restore(const string name, const string target, const string username, cons
         source_entry = source_db->readEntry(name, true);
     } catch (DatabaseException& e) {
         spdlog::error("workspace does not exist!");
-        return;
+        exit(1);
     }
 
     // SPEC:CHANGE new in V2, wipe data on demand
@@ -396,8 +396,9 @@ void restore(const string name, const string target, const string username, cons
         }
 
         if (targetpath == "") {
-            spdlog::error("target does not exist!");
-            return;
+            spdlog::error("target does not exist, nothing was restored! Create it first: ws_allocate {}",
+                          target);
+            exit(1);
         }
 
         // source and target are known now and exist both
@@ -690,6 +691,11 @@ int main(int argc, char** argv) {
                     restore(name, target, username, config, filesystem, opt.count("delete-data"));
                 } else {
                     syslog(LOG_INFO, "user <%s> failed ruh test.", username.c_str());
+                    // MCW: say it, instead of ending without a word and exit code 0
+                    fmt::println("");
+                    spdlog::error("wrong or no answer, nothing was {}. Run the command again and type the number.",
+                                  opt.count("delete-data") ? "deleted" : "restored");
+                    exit(1);
                 }
             } else { // hack to allow test, human test can be skipped for the test copy binary
                 restore(name, target, username, config, filesystem, opt.count("delete-data"));

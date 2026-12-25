@@ -955,6 +955,20 @@ std::string formatTime(const long t, const char* format) {
     return buf;
 }
 
+long daysUntil(const long t, const long now) {
+    // noon of each day, so a change to or from daylight saving time can not shift the count
+    const auto noon = [](const time_t at) {
+        struct tm tm {};
+        localtime_r(&at, &tm);
+        tm.tm_hour = 12;
+        tm.tm_min = 0;
+        tm.tm_sec = 0;
+        tm.tm_isdst = -1;
+        return mktime(&tm);
+    };
+    return std::max(0L, std::lround(difftime(noon(t), noon(now)) / (24 * 3600.0)));
+}
+
 long eraseTime(const std::string& erasedate, const long now) {
     struct tm tm {};
     const char* end = strptime(erasedate.c_str(), "%Y-%m-%d", &tm);

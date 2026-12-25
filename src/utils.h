@@ -237,6 +237,9 @@ struct ReminderInfo {
 };
 // MCW: local time with a strftime format; the plain number if it can not be formatted
 std::string formatTime(const long t, const char* format);
+// MCW: calendar days (local time) from now until t, at least 0: 0 is today, 1 is tomorrow
+long daysUntil(const long t, const long now);
+
 // MCW: erasedate (YYYY-MM-DD, start of that day in local time) as epoch; 0 if empty, not a date, or past
 long eraseTime(const std::string& erasedate, const long now);
 std::string fillReminderUrl(const std::string& tmpl, const ReminderInfo& r);
